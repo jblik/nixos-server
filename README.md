@@ -29,6 +29,118 @@ through 443 forwarded on the router; `cloudflare-dyndns` keeps their A records c
 
 Certificates come from Let's Encrypt via Cloudflare DNS-01, so port 80 stays closed.
 
+## Single sign-on
+
+`host.authentik.enable` enables the pinned native `authentik-nix` module, its server
+and worker, and a database in the existing PostgreSQL instance. Update it separately
+with `nix flake update authentik-nix`. No container socket is exposed to Authentik.
+
+Login and OIDC issuer URLs use `https://auth.steenblik.ch`. Its DNS record is managed
+alongside the other public hosts and its certificate uses the existing DNS-01 setup.
+Administration is at `https://auth.internal.steenblik.ch/if/admin/`, behind the
+existing LAN/Tailscale allowlist and internal wildcard certificate. The public
+hostname returns 404 for `/if/admin`; this hides the admin UI, not the shared
+authenticated Authentik API. API operations still require Authentik permissions.
+
+`modules/services/authentik/applications.nix` declares the enabled applications.
+`blueprint.nix` provisions their providers, exact callback URLs, access bindings,
+scope mappings, the embedded outpost, and the initial owner account. The worker
+discovers and reconciles these blueprints; application/provider fields managed
+there should be changed in code. Removing an entry from a blueprint does not
+delete an existing Authentik object: revoke its access explicitly before retiring
+it. The outpost's provider list is reconciled to the declared proxy applications.
+
+| Services | Integration |
+|---|---|
+| Immich, Paperless, Forgejo, Grafana, Open WebUI | Native OIDC/OAuth; regular frontend login disabled |
+| Sonarr, Radarr | Authentik forward-auth; external authentication and loopback listeners |
+| qBittorrent | Authentik forward-auth; loopback-only host socket and localhost login bypass |
+| Microbin | Forward-auth replaces Basic authentication and the upload-password prompt; its separate admin credentials remain |
+| Other media UIs, Music Assistant, Sendspin, CoolerControl, both dashboards | Forward-auth in front of the existing application; any additional native login remains where no replacement is configured |
+| Plex, Home Assistant, WebDAV | Existing application/client authentication retained |
+
+Protected UI backend ports reject incoming traffic before the firewall's LAN and
+trusted-Tailscale allowances. Use HTTPS hostnames for these UIs. Local services
+continue to use loopback endpoints and their native tokens/API keys; media stream,
+player discovery, SSH/Git and VPN ports are separate. qBittorrent's local processes
+are trusted by its localhost exemption; it ignores forwarded client addresses so
+the exemption applies to the loopback socket proxy. Its VPN namespace and API-key
+collectors remain configured.
+
+`sso-users` grants access to the user-facing applications. `authentik Admins`
+controls Grafana and internal administration UIs. The blueprint creates `jblik`
+with email `jacob@steenblik.ch` and both groups. Its password is initialized once,
+so subsequent blueprint applications preserve password changes. Group membership
+and the owner's email remain code-managed. Additional users/groups can be declared
+in the blueprint; administrators can also grant `sso-users` through the internal UI.
+
+SSO email claims are trusted for matching existing accounts. Ordinary `sso-users`
+members cannot change their email or username themselves. Set the intended existing
+account's email correctly **before deployment** in Immich, Paperless, Forgejo, and
+Open WebUI. A different email can create a separate account with no existing data.
+Forgejo and Open WebUI link trusted matching emails; Paperless authenticates
+existing accounts by verified email. The admin group maps to administrator roles
+in Forgejo, Paperless, Open WebUI, and Grafana. Native permissions and existing
+application sessions still belong to each application; IdP policy changes do not
+instantly revoke all already-issued sessions or API credentials.
+
+### Initial deployment
+
+Create the new state dataset before switching, following the existing ZFS pattern:
+
+```sh
+sudo zfs create -o mountpoint=legacy fast/authentik
+```
+
+The configuration mounts it at `/var/lib/private/authentik`, orders Authentik's
+units after that mount, and includes it in Sanoid snapshots. PostgreSQL state is
+already on the snapshotted PostgreSQL dataset. Snapshots are not off-server backups.
+
+`secrets/authentik.yaml` contains independently generated, SOPS-encrypted signing,
+bootstrap, initial-user, and OIDC client credentials for the existing recipients.
+The runtime environment and client secrets are rendered by sops-nix; plaintext
+credentials are not stored in Nix derivations. Retrieve the initial `jblik` password
+in a private terminal with:
+
+```sh
+sops -d --extract '["authentik-user-password"]' secrets/authentik.yaml
+```
+
+After the normal deployment, check `authentik-migrate`, `authentik-worker`, and
+`authentik` units and verify the local blueprint has applied successfully in the
+internal admin interface. Sign in as `jblik`, change the initial password and enroll
+an MFA device. The separate `akadmin` bootstrap password is the
+`authentik-bootstrap-password` key; changing it in SOPS after initialization does
+not reset an existing account. Keep SSH and a known-good generation available for
+recovery. SMTP/password-reset delivery is not configured by this integration.
+
+Verify each application's existing data and administrator access, Immich mobile
+login, qBittorrent browser access, and local automation. Native API tokens, Forgejo
+SSH keys and the AI `/v1/` key remain in use. Disabling a frontend password form
+does not remove stored application passwords or every application's alternate
+admin/API password authentication path.
+
+**Dashboard migration required:** its browser requests currently omit credentials.
+The SSO gates deliberately remain enabled, so its internal fragment, live metrics,
+controls, and latency measurements require the follow-up described in
+`~/projects/server-dashboard/AUTHENTIK_MIGRATION.md`. Do not treat a successful
+public page load as verification of those features.
+
+### Validation
+
+The isolated database-backed check imports the actual generated blueprint twice,
+checks password preservation and group policies, and validates public OIDC issuers
+and rejection of unregistered redirect URLs:
+
+```sh
+nix build .#checks.x86_64-linux.authentik -L
+```
+
+Run it on Linux, and build the complete NixOS generation before deploying. Local
+validation may use the documented `server-dashboard` path override. Real browser
+SSO, mobile clients, DNS/certificates and direct-port rejection must also be checked
+after activation; the isolated check does not exercise those live paths.
+
 ## Secrets
 
 sops-nix: `secrets/secrets.yaml` is committed encrypted, each key becomes

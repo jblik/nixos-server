@@ -5,8 +5,7 @@
   ...
 }:
 # Grafana at grafana.internal.steenblik.ch: the history of what Prometheus collects, and
-# the alerts from ./default.nix, which can be silenced there. Sign in as `admin` with the
-# `grafana-admin-password` secret.
+# the alerts from ./default.nix, which can be silenced there.
 let
   host = config.host;
   storage = host.storage;
