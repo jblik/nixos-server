@@ -40,6 +40,7 @@ in
       };
     };
     files.enable = true;
+    authentik.enable = true;
     forgejo.enable = true;
     immich.enable = true;
     home-assistant.enable = true;
@@ -65,6 +66,7 @@ in
       hostId = "c60968bd";
       fastDatasets = {
         snapshot = {
+          authentik = "/var/lib/private/authentik";
           bazarr = "/var/lib/bazarr";
           cleanuparr = "/var/lib/cleanuparr";
           files = "/srv/files";

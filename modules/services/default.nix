@@ -1,6 +1,7 @@
 {
   imports = [
     ./ai.nix
+    ./authentik
     ./dashboard.nix
     ./files.nix
     ./forgejo.nix

@@ -5,7 +5,10 @@ let
   internalDomain = "internal.${publicDomain}";
 
   publicServices =
-    lib.optionalAttrs config.host.forgejo.enable {
+    lib.optionalAttrs config.host.authentik.enable {
+      auth = config.host.authentik.port;
+    }
+    // lib.optionalAttrs config.host.forgejo.enable {
       git = s.forgejo.settings.server.HTTP_PORT;
     }
     // lib.optionalAttrs config.host.files.enable {
@@ -34,7 +37,10 @@ let
     };
 
   privateServices =
-    lib.optionalAttrs config.host.music-assistant.enable {
+    lib.optionalAttrs config.host.authentik.enable {
+      auth = config.host.authentik.port;
+    }
+    // lib.optionalAttrs config.host.music-assistant.enable {
       music = config.host.music-assistant.ma-port;
       sendspin = config.host.music-assistant.sendspin-port;
     }

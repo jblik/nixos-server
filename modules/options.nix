@@ -213,6 +213,15 @@ in
       };
     };
 
+    authentik = {
+      enable = lib.mkEnableOption "Authentik single sign-on";
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 9000;
+        description = "Authentik HTTP listener on loopback.";
+      };
+    };
+
     immich.enable = lib.mkEnableOption "the Immich photo library (modules/services/immich.nix)";
     immich.machineLearningPort = lib.mkOption {
       type = lib.types.port;

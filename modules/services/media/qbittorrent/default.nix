@@ -95,8 +95,8 @@ in
       partOf = [ "qbittorrent-vpn.service" ];
       preStart = ''
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\Address' 127.0.0.1
-        # The socket proxy connects over loopback; localhost must still require authentication.
-        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\LocalHostAuth' true
+        # SSO replaces the local login only when the host socket is restricted to loopback.
+        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\LocalHostAuth' ${if config.host.authentik.enable then "false" else "true"}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\AuthSubnetWhitelistEnabled' false
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\Interface' ${interface}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\InterfaceName' ${interface}
@@ -184,7 +184,9 @@ in
     systemd.sockets.qbittorrent-webui = {
       description = "qBittorrent WebUI on the host";
       wantedBy = [ "sockets.target" ];
-      listenStreams = [ (toString config.services.qbittorrent.webuiPort) ];
+      listenStreams = [
+        "${lib.optionalString config.host.authentik.enable "127.0.0.1:"}${toString config.services.qbittorrent.webuiPort}"
+      ];
     };
 
     systemd.services.qbittorrent-webui = {
@@ -203,7 +205,7 @@ in
       };
     };
 
-    networking.firewall.extraInputRules = ''
+    networking.firewall.extraInputRules = lib.mkIf (!config.host.authentik.enable) ''
       ip saddr ${config.host.lanCidr} tcp dport ${toString config.services.qbittorrent.webuiPort} accept
     '';
   };
