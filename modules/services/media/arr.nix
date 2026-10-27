@@ -10,7 +10,8 @@
       group = "users";
       settings = {
         server.port = config.host.media.sonarr.port;
-      } // lib.optionalAttrs config.host.authentik.enable {
+      }
+      // lib.optionalAttrs config.host.authentik.enable {
         server.bindaddress = "127.0.0.1";
         auth.method = "External";
       };
@@ -20,7 +21,8 @@
       group = "users";
       settings = {
         server.port = config.host.media.radarr.port;
-      } // lib.optionalAttrs config.host.authentik.enable {
+      }
+      // lib.optionalAttrs config.host.authentik.enable {
         server.bindaddress = "127.0.0.1";
         auth.method = "External";
       };

@@ -96,8 +96,14 @@ in
       preStart = ''
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\Address' 127.0.0.1
         # SSO replaces the local login only when the host socket is restricted to loopback.
-        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\LocalHostAuth' ${if config.host.authentik.enable then "false" else "true"}
+        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\LocalHostAuth' ${
+          if config.host.authentik.enable then "false" else "true"
+        }
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\AuthSubnetWhitelistEnabled' false
+        ${lib.optionalString config.host.authentik.enable ''
+          # The loopback exemption must use the socket proxy's peer address.
+          ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\ReverseProxySupportEnabled' false
+        ''}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\Interface' ${interface}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\InterfaceName' ${interface}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\InterfaceAddress' ""

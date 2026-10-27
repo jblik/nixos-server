@@ -6,6 +6,19 @@ let
 in
 {
   config = lib.mkIf cfg.enable {
+    # A separate hook runs before the firewall's trusted-interface and LAN allowances.
+    networking.nftables.tables.authentik-backends = {
+      family = "inet";
+      content = ''
+        chain input {
+          type filter hook input priority -10; policy accept;
+          iifname != "lo" tcp dport { ${
+            lib.concatMapStringsSep ", " (app: toString app.port) (lib.attrValues applications)
+          } } drop
+        }
+      '';
+    };
+
     services.nginx.virtualHosts = lib.mapAttrs' (
       _: app:
       lib.nameValuePair app.domain {

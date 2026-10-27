@@ -27,6 +27,8 @@ in
         enable = true;
         webUIPort = config.host.media.tdarr.port;
         serverPort = config.host.media.tdarr.serverPort;
+        serverIP = lib.mkIf config.host.authentik.enable "127.0.0.1";
+        serverBindIP = lib.mkIf config.host.authentik.enable true;
       };
       nodes = {
         main = {

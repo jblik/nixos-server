@@ -4,7 +4,7 @@ let
   oidc = name: domain: redirects: {
     inherit name domain redirects;
   };
-  proxy = domain: { inherit domain; };
+  proxy = domain: port: { inherit domain port; };
 in
 {
   oidc =
@@ -38,31 +38,31 @@ in
 
   proxy =
     lib.optionalAttrs h.media.enable (
-      lib.genAttrs [
-        "media-preview-generator"
-        "sonarr"
-        "radarr"
-        "bazarr"
-        "jackett"
-        "qbittorrent"
-        "tdarr"
-        "cleanuparr"
-        "pulsarr"
-        "maintainerr"
-      ] (name: proxy "${name}.internal.steenblik.ch")
+      lib.mapAttrs (name: port: proxy "${name}.internal.steenblik.ch" port) {
+        media-preview-generator = h.media.mediaPreviewGenerator.port;
+        sonarr = h.media.sonarr.port;
+        radarr = h.media.radarr.port;
+        bazarr = h.media.bazarr.port;
+        jackett = h.media.jackett.port;
+        qbittorrent = h.media.qbittorrent.port;
+        tdarr = h.media.tdarr.port;
+        cleanuparr = h.media.cleanuparr.port;
+        pulsarr = h.media.pulsarr.port;
+        maintainerr = h.media.maintainerr.port;
+      }
     )
     // lib.optionalAttrs h.music-assistant.enable {
-      music = proxy "music.internal.steenblik.ch";
-      sendspin = proxy "sendspin.internal.steenblik.ch";
+      music = proxy "music.internal.steenblik.ch" h.music-assistant.ma-port;
+      sendspin = proxy "sendspin.internal.steenblik.ch" h.music-assistant.sendspin-port;
     }
     // lib.optionalAttrs h.microbin.enable {
-      notes = proxy "notes.steenblik.ch";
+      notes = proxy "notes.steenblik.ch" config.services.microbin.settings.MICROBIN_PORT;
     }
     // lib.optionalAttrs h.dashboard.enable {
-      server = proxy "server.steenblik.ch";
-      server-internal = proxy "server.internal.steenblik.ch";
+      server = proxy "server.steenblik.ch" config.services.server-dashboard.publicPort;
+      server-internal = proxy "server.internal.steenblik.ch" config.services.server-dashboard.internalPort;
     }
     // {
-      fans = proxy "fans.internal.steenblik.ch";
+      fans = proxy "fans.internal.steenblik.ch" h.fans.port;
     };
 }
