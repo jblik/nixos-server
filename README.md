@@ -120,6 +120,11 @@ SSH keys and the AI `/v1/` key remain in use. Disabling a frontend password form
 does not remove stored application passwords or every application's alternate
 admin/API password authentication path.
 
+Forgejo's login-source CLI requires a reachable discovery endpoint. Provisioning
+waits up to four minutes for Authentik's blueprint to become available during
+startup; an IdP, DNS, or certificate outage can therefore delay or prevent a
+Forgejo restart until it is resolved.
+
 **Dashboard migration required:** its browser requests currently omit credentials.
 The SSO gates deliberately remain enabled, so its internal fragment, live metrics,
 controls, and latency measurements require the follow-up described in
@@ -130,13 +135,15 @@ public page load as verification of those features.
 
 The isolated database-backed check imports the actual generated blueprint twice,
 checks password preservation and group policies, and validates public OIDC issuers
-and rejection of unregistered redirect URLs:
+and rejection of unregistered redirect URLs. The Forgejo check exercises its real
+CLI against a temporary SQLite database and a local discovery server, including
+delayed readiness, repeated provisioning and client-secret rotation:
 
 ```sh
-nix build .#checks.x86_64-linux.authentik -L
+nix build .#checks.x86_64-linux.authentik .#checks.x86_64-linux.forgejo-authentik -L
 ```
 
-Run it on Linux, and build the complete NixOS generation before deploying. Local
+Run these checks on Linux, and build the complete NixOS generation before deploying. Local
 validation may use the documented `server-dashboard` path override. Real browser
 SSO, mobile clients, DNS/certificates and direct-port rejection must also be checked
 after activation; the isolated check does not exercise those live paths.
