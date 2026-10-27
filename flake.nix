@@ -95,6 +95,13 @@
 
       nixosConfigurations."nixos-server" = mkHost ./hosts/nixos-server;
 
+      checks.x86_64-linux.authentik = import ./tests/authentik.nix {
+        inherit (self.nixosConfigurations."nixos-server") config pkgs;
+      };
+      checks.x86_64-linux.forgejo-authentik = import ./tests/forgejo.nix {
+        inherit (self.nixosConfigurations."nixos-server") pkgs;
+      };
+
       versions =
         let
           inherit (self.nixosConfigurations."nixos-server") pkgs;
