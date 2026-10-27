@@ -4,6 +4,8 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    authentik-nix.url = "github:nix-community/authentik-nix";
+
     nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-bazarr.url = "github:NixOS/nixpkgs/nixpkgs-unstable"; # wait
     nixpkgs-cloudflare-dyndns.url = "github:NixOS/nixpkgs/nixos-26.05";
