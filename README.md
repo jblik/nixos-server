@@ -55,6 +55,8 @@ picking an older entry in the boot menu.
 `modules/services/gitops` runs Renovate hourly and checks `master` for deployment
 every five minutes. Renovate opens separate PRs assigned to `jblik` for each flake
 input, custom package source, fixed container tag, and imported Grafana dashboard.
+PR creation has no hourly or concurrency limit, so every available update can have
+its own open PR.
 It refreshes source hashes and `flake.lock` in the same PR. Flake inputs use explicit
 revisions; `renovate-ref` annotations select the branch each input follows.
 Tdarr's server and node share `nixpkgs-tdarr` and always update together. Immich's
@@ -100,7 +102,9 @@ Before the first deployment:
 
    SOPS decrypts them to root-owned files under `/run/secrets`. systemd supplies
    private copies to the services using credentials; the private key is never put
-   in the Nix store. Renovate uses its API token for branches and PRs; deployment
+   in the Nix store. Renovate uses its API token for branches and PRs. Its Git
+   credential helper supplies username `renovate` and that token for HTTPS requests
+   to `git.steenblik.ch`, including requests after redirects; deployment
    uses only the read-only SSH key. NixOS login `authorizedKeys` do not need changes.
 6. Merge this configuration and the encrypted secrets into remote `master` before
    the initial manual deployment using the command above. Otherwise the timer can
@@ -118,6 +122,11 @@ sudo systemctl start renovate.service
 journalctl -u renovate -u nixos-upgrade -n 100
 nixos-version --revision
 ```
+
+If the dashboard reports `Error updating branch`, inspect the Renovate journal for
+the underlying Git or post-upgrade command error. A successful dashboard update
+only confirms API access; Git branch publication authenticates separately. After
+changing the Renovate service configuration, deploy it before rerunning the service.
 
 Stop `nixos-upgrade.timer` before a manual rollback so it does not redeploy `master`:
 `sudo systemctl stop nixos-upgrade.timer`. Start it again once `master` is corrected.
