@@ -52,32 +52,75 @@ picking an older entry in the boot menu.
 
 ### GitOps
 
-Automatically deploying pushes to a protected `master` branch is reasonable once
-changes have passed CI and review. Serialize deployments and deploy the exact
-tested commit, including its lock file. Keep SSH access and a known-good generation
-available for recovery.
+`modules/services/gitops` runs Renovate hourly and checks `master` for deployment
+every five minutes. Renovate opens separate PRs assigned to `jblik` for each flake
+input, custom package source, fixed container tag, and imported Grafana dashboard.
+It refreshes source hashes and `flake.lock` in the same PR. Flake inputs use explicit
+revisions; `renovate-ref` annotations select the branch each input follows.
+Tdarr's server and node share `nixpkgs-tdarr` and always update together. Immich's
+ML image follows the native Immich package version. Model selections under
+`host.ai.models` remain explicit choices.
 
-Run activation from an independent systemd service or an external deployment host.
-CI can validate/build the configuration and request a deployment, then finish; the
-deployment service should fetch/build the selected revision before switching.
-It needs its own Git credentials, including access to the private `server-dashboard`
-flake input. A timer that polls the branch also works when Forgejo Actions is down.
+Automerge is disabled. Review and merge the desired PR into protected `master`.
+The independent `nixos-upgrade.service` builds the committed configuration with its
+lock file and switches only after the build succeeds. It does not update inputs or
+reboot the server. Kernel changes take effect after a manual reboot. Activation runs
+outside Forgejo's runner so restarting Forgejo or the runner cannot kill its own
+deployment job. Polling needs Forgejo to be available to fetch the source.
 
-Running `nixos-rebuild switch` directly in this server's Forgejo runner creates a
-dependency cycle:
+This setup does not add PR build checks. A failed build leaves the previous generation
+running; activation errors can leave partial changes and need inspection. The existing
+Alertmanager `UnitFailed` rule emails about failed services, including Renovate and
+`nixos-upgrade`. A system rollback does not reverse service database migrations.
 
-- A Forgejo restart temporarily interrupts polling, logs and job status reporting.
-  The job process may continue, but successful reporting is not guaranteed.
-- Changing the runner package, settings or unit can restart the runner and kill
-  the deployment job. Graceful shutdown can instead wait for the very job whose
-  rebuild is waiting for the runner to stop.
-- Changes to the container runtime, networking or a reboot can interrupt the job
-  or its connection even if the runner configuration is unchanged.
+Before the first deployment:
 
-A failed CI job does not mean activation was rolled back: the server can already
-be running the new generation. Verify the active revision and service health
-independently. A system generation rollback also does not reverse Forgejo database
-migrations; use the service's backups and upgrade guidance for those.
+1. Create a dedicated Forgejo account named `renovate`, with full name and email
+   configured, and give it write access to `jblik/nixos-server`. Create an API token
+   with repository read/write, issue read/write, user read and organization read
+   permissions. Restrict it to this repository where supported. Protect `master`
+   against direct pushes from the bot; it needs to push only its feature branches.
+2. Create a GitHub token that can read public repositories for upstream release
+   lookups. It does not need write access or access to private repositories.
+3. On the server, generate a dedicated key with no passphrase:
+   `ssh-keygen -t ed25519 -f ~/.ssh/gitops -C "nixos-server deployment"`.
+   Add **only the public key** from `~/.ssh/gitops.pub` to both `nixos-server` and
+   `server-dashboard` under repository **Settings → Deploy Keys**, without write access.
+4. On a machine that already trusts Forgejo, obtain its saved host-key entry with
+   `ssh-keygen -F '[git.steenblik.ch]:2222'`. Use that verified entry for
+   `gitops-known-hosts`; do not accept an unverified key scanned over the network.
+5. Edit `secrets/secrets.yaml` with SOPS and add these four string values:
+
+   | Key | Value |
+   |-----|-------|
+   | `renovate-token` | Forgejo bot API token |
+   | `renovate-github-token` | GitHub public repository lookup token |
+   | `gitops-ssh-key` | Entire private key from `~/.ssh/gitops`, as a multiline string |
+   | `gitops-known-hosts` | Verified Forgejo host-key entry, as a multiline string |
+
+   SOPS decrypts them to root-owned files under `/run/secrets`. systemd supplies
+   private copies to the services using credentials; the private key is never put
+   in the Nix store. Renovate uses its API token for branches and PRs; deployment
+   uses only the read-only SSH key. NixOS login `authorizedKeys` do not need changes.
+6. Merge this configuration and the encrypted secrets into remote `master` before
+   the initial manual deployment using the command above. Otherwise the timer can
+   redeploy the older remote configuration. The timers take over after that deployment.
+7. In Forgejo, verify your account email, enable email notifications, and watch
+   `jblik/nixos-server` for issues and PRs. Forgejo's mailer uses the existing Apple
+   SMTP credentials. PR assignments also appear in Forgejo's notification inbox.
+   Send a test email from Forgejo's administration page to check delivery.
+
+Check or run the services on the server:
+
+```sh
+systemctl list-timers renovate nixos-upgrade
+sudo systemctl start renovate.service
+journalctl -u renovate -u nixos-upgrade -n 100
+nixos-version --revision
+```
+
+Stop `nixos-upgrade.timer` before a manual rollback so it does not redeploy `master`:
+`sudo systemctl stop nixos-upgrade.timer`. Start it again once `master` is corrected.
 
 ## Storage
 
@@ -331,8 +374,8 @@ Nix registers JavaScript resources under `/local/nixos-lovelace-modules/` and ma
 them in YAML; dashboard layouts remain editable in the UI. Add resource declarations
 in Nix rather than the Resources UI, and avoid installing duplicate copies through
 HACS. Update the packaged integrations and cards with
-`nix flake update unstable-home-assistant`; update the local music card's version and
-asset hash separately.
+a Renovate PR for `unstable-home-assistant`; the local music card has its own PR
+including its version and asset hash.
 
 ### AI Models
 
@@ -368,29 +411,28 @@ The dashboard already has its own `server-dashboard` input. Container images are
 configured separately in `modules/services/media/containers.nix`; Immich's ML image
 follows its application version.
 
-Update only the application you choose:
+Normally, merge the application's Renovate PR. To update a flake input manually,
+look up a commit on its tracked branch, replace only that input's revision in
+`flake.nix`, then regenerate the lock file:
 
 ```sh
-nix flake update unstable-paperless
+nix flake metadata github:NixOS/nixpkgs/nixos-26.05 --refresh --json | jq -r .locked.rev
+# Put the selected revision in the desired input URL before locking.
+nix flake lock
 nix eval --json .#versions | jq
 ```
 
-Update with "wildcard":
-
-```sh
-jq -r '.nodes.root.inputs | keys[] | select(startswith("nixpkgs-"))' flake.lock | xargs nix flake update
-```
+With explicit revisions, `nix flake update <input>` alone cannot advance that input.
+Keep the `renovate-ref` annotation aligned with the branch you intend to track.
 
 Paperless' package, NixOS service module, Tika and Gotenberg use that same input,
 while Gotenberg's Chromium and LibreOffice helpers use the system packages.
 PostgreSQL and Redis keep separate pins because they are shared with Immich. Once Paperless' locked
 revision includes the torchcodec test fix, remove the `extraPythonPackageOverrides`
 override in `packages.nix`. Immich and every other application keep their existing
-locks. Tdarr's server and node share `unstable-tdarr`; their explicit version/hash
-overrides remain until that input provides at least 2.91.01.
+locks. Tdarr's server and node share `nixpkgs-tdarr` and update together in one PR.
 
-Use `nix flake update nixpkgs` to update the OS without advancing application pins.
-Avoid an unqualified `nix flake update` unless you intend to update every input.
+Update the `nixpkgs` revision to update the OS without advancing application pins.
 Build and deploy as described above after checking the selected version.
 
 ### Back to plain nixpkgs
@@ -398,13 +440,13 @@ Build and deploy as described above after checking the selected version.
 The goal is no custom version or build overrides. Independent application pins stay
 so each application can be updated separately. Once stable nixpkgs has caught up:
 
-1. Update only the OS input: `nix flake update nixpkgs`, or move `nixpkgs` in
-   `flake.nix` to the next release (`nixos-26.11`) once it's out.
+1. Update only the OS input revision, or choose a commit from the next release
+   and update the `nixpkgs` revision and its `renovate-ref` annotation together.
 2. `nix eval --json .#versions | jq`: an application can move to stable when its
    `nixpkgs` version is the same or newer than `here`. Never go to an older one.
-3. Change the application's input URL to that stable branch and run
-   `nix flake update nixpkgs-<app>`. Keep its package selection in `packages.nix`, but
-   remove any custom overrides stable no longer needs: the Tdarr helper or
+3. Change the application's revision and `renovate-ref` annotation to the stable
+   branch and run `nix flake lock`. Keep its package selection in `packages.nix`, but
+   remove any custom overrides stable no longer needs, such as
    Paperless' `torchcodec` fix. For Paperless, remove the `disabledModules`/`imports`
    lines in `modules/services/paperless/default.nix` once the OS module handles 3.x.
 4. Build and deploy (see Deploy). Check the service starts and its journal shows no

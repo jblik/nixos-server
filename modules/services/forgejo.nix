@@ -58,7 +58,7 @@ in
           PROTOCOL = "smtp+starttls";
           SMTP_ADDR = "smtp.mail.me.com";
           SMTP_PORT = config.host.networking.smtpPort;
-          FROM = "forgejo@steenblik.ch";
+          FROM = "noreply@steenblik.ch";
         };
         session.COOKIE_SECURE = true;
         actions.ENABLED = true;
