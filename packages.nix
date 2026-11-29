@@ -1,24 +1,7 @@
 # Native applications from their own nixpkgs inputs. `nix eval .#versions`
 # compares their versions with the system's nixpkgs; README.md covers updates.
 { applicationPkgs }:
-final: prev:
-let
-  tdarr =
-    component: hash:
-    applicationPkgs.tdarr."tdarr-${component}".overrideAttrs (
-      finalAttrs: _: {
-        version = "2.91.01";
-        src = prev.fetchzip {
-          url = "https://storage.tdarr.io/versions/${finalAttrs.version}/linux_x64/Tdarr_${
-            if component == "server" then "Server" else "Node"
-          }.zip";
-          inherit hash;
-          stripRoot = false;
-        };
-      }
-    );
-in
-{
+final: prev: {
   plex = applicationPkgs.plex.plex;
   bazarr = applicationPkgs.bazarr.bazarr;
   sonarr = applicationPkgs.sonarr.sonarr;
@@ -53,14 +36,16 @@ in
   gotenberg = applicationPkgs.paperless.gotenberg;
   postgresql_17 = applicationPkgs.postgresql.postgresql_17;
   redis = applicationPkgs.redis.redis;
-  nginxStable = applicationPkgs.nginx.nginxStable.overrideAttrs (finalAttrs: _: {
-    version = "1.30.7";
-    nginxVersion = finalAttrs.version;
-    src = prev.fetchurl {
-      url = "https://nginx.org/download/nginx-${finalAttrs.version}.tar.gz";
-      hash = "sha256-JWW1yDcFDpWPcPsPc8SOK8pFQq00n9NW9G+wxyYQvG4=";
-    };
-  });
+  nginxStable = applicationPkgs.nginx.nginxStable.overrideAttrs (
+    finalAttrs: _: {
+      version = "1.30.7";
+      nginxVersion = finalAttrs.version;
+      src = prev.fetchurl {
+        url = "https://nginx.org/download/nginx-${finalAttrs.version}.tar.gz";
+        hash = "sha256-JWW1yDcFDpWPcPsPc8SOK8pFQq00n9NW9G+wxyYQvG4=";
+      };
+    }
+  );
   cloudflare-dyndns = applicationPkgs.cloudflare-dyndns.cloudflare-dyndns;
   ookla-speedtest = applicationPkgs.speedtest.ookla-speedtest;
   home-assistant =
@@ -116,12 +101,7 @@ in
   go-librespot = applicationPkgs.music-assistant.go-librespot;
   sendspin-bt-bridge = applicationPkgs.sendspin.callPackage ./packages/sendspin-bt-bridge.nix { };
 
-  tdarr-server = tdarr "server" "sha256-QWXV8a9UJZXD/Obo8xDICAtN2ZndInD5/M/W8e/Xd5M=";
-  tdarr-node = tdarr "node" "sha256-IbYyaxeYGVoWN/zadvhrblFRddtRc6ALyBABNzq0Wdc=";
-  tdarrPackages = {
-    server = final.tdarr-server;
-    node = final.tdarr-node;
-  };
+  tdarr = applicationPkgs.tdarr.tdarr;
 
   # 26.05 only has the end-of-life 2.x, marked insecure; 3.x needs the same vectorchord.
   immich = applicationPkgs.immich.immich;

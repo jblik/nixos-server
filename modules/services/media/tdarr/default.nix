@@ -90,6 +90,9 @@ in
           ];
           environment = {
             HOME = "${config.services.tdarr.dataDir}/nodes/main";
+            # The 26.05 module only sets serverURL; internal node API calls still use these.
+            serverIP = "127.0.0.1";
+            serverPort = toString config.services.tdarr.server.serverPort;
             TDARR_ARR_HELPER = toString arrHelper;
             TDARR_NOTIFY_PLUGIN = "${config.services.tdarr.dataDir}/nodes/main/assets/app/plugins/FlowPlugins/CommunityFlowPlugins/tools/notifyRadarrOrSonarr/3.0.0/index.js";
             RADARR_URL = "http://127.0.0.1:${toString config.services.radarr.settings.server.port}";
