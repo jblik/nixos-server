@@ -1,0 +1,355 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": [
+    "custom.regex"
+  ],
+  "automerge": false,
+  "dependencyDashboard": true,
+  "assignees": [
+    "jblik"
+  ],
+  "branchPrefix": "feature/renovate-",
+  "semanticCommits": "enabled",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "matchFileNames": [
+        "flake.nix"
+      ],
+      "groupName": null,
+      "pinDigests": true,
+      "branchTopic": "{{depNameSanitized}}",
+      "commitMessageTopic": "{{depName}}",
+      "commitMessageExtra": "to {{newDigestShort}}",
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-flake-lock"
+        ],
+        "fileFilters": [
+          "flake.lock"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "mass-player-card"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes mass-player-card"
+        ],
+        "fileFilters": [
+          "packages/mass-player-card.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "meteoswiss-card"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes meteoswiss-card"
+        ],
+        "fileFilters": [
+          "packages/meteoswiss-card.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "meteoswiss"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes meteoswiss"
+        ],
+        "fileFilters": [
+          "packages/meteoswiss.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "nr7101"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes nr7101"
+        ],
+        "fileFilters": [
+          "packages/nr7101.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "sendspin-bt-bridge"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes sendspin-bt-bridge"
+        ],
+        "fileFilters": [
+          "packages/sendspin-bt-bridge.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "vzug"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes vzug"
+        ],
+        "fileFilters": [
+          "packages/vzug.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "nginx"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes nginx"
+        ],
+        "fileFilters": [
+          "packages.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "ha-zyxel"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes ha-zyxel"
+        ],
+        "fileFilters": [
+          "packages/ha-zyxel.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "grafana-1860"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes grafana-1860"
+        ],
+        "fileFilters": [
+          "modules/services/monitoring/grafana.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "grafana-14574"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "refresh-source-hashes grafana-14574"
+        ],
+        "fileFilters": [
+          "modules/services/monitoring/grafana.nix"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "matchDepNames": [
+        "ghcr.io/catthehacker/ubuntu"
+      ],
+      "versioning": "regex:^act-(?<major>\\d+)\\.(?<minor>\\d+)$"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/"
+      ],
+      "matchStrings": [
+        "(?<depName>[\\w-]+)(?:\\.url =| = \\{\\s+url =) \"github:(?<packageName>[^\"\\s]+)/(?<currentDigest>[a-f0-9]{40})\"; # renovate-ref=(?<currentValue>[\\w.-]+)"
+      ],
+      "packageNameTemplate": "https://github.com/{{{packageName}}}",
+      "datasourceTemplate": "git-refs",
+      "versioningTemplate": "git"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/"
+      ],
+      "matchStrings": [
+        "url = \"git\\+(?<packageName>ssh://[^\"?]+)\\?ref=(?<currentValue>[^&\"]+)&rev=(?<currentDigest>[a-f0-9]{40})\";"
+      ],
+      "depNameTemplate": "server-dashboard",
+      "datasourceTemplate": "git-refs",
+      "versioningTemplate": "git"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/mass-player-card\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "mass-player-card",
+      "packageNameTemplate": "droans/mass-player-card",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/meteoswiss-card\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "meteoswiss-card",
+      "packageNameTemplate": "LNKtwo/ha-meteoswiss-card",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/meteoswiss\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "meteoswiss",
+      "packageNameTemplate": "LNKtwo/ha-meteoswiss",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/nr7101\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "nr7101",
+      "packageNameTemplate": "zulufoxtrot/nr7101",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/sendspin-bt-bridge\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "sendspin-bt-bridge",
+      "packageNameTemplate": "trudenboy/sendspin-bt-bridge",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/vzug\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "vzug",
+      "packageNameTemplate": "siku2/hass-vzug",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages\\.nix$/"
+      ],
+      "matchStrings": [
+        "nginxStable = [\\s\\S]*?version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "nginx",
+      "packageNameTemplate": "nginx/nginx",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^release-(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/ha-zyxel\\.nix$/"
+      ],
+      "matchStrings": [
+        "rev = \"(?<currentDigest>[a-f0-9]{40})\";"
+      ],
+      "depNameTemplate": "ha-zyxel",
+      "packageNameTemplate": "https://github.com/zulufoxtrot/ha-zyxel",
+      "datasourceTemplate": "git-refs",
+      "currentValueTemplate": "HEAD",
+      "versioningTemplate": "git"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/\\.nix$/"
+      ],
+      "matchStrings": [
+        "image = \"(?<depName>[^\"\\s]+):(?<currentValue>[^\"\\s$]+)\";",
+        "docker:docker://(?<depName>[^\"\\s]+):(?<currentValue>[^\"\\s]+)\";"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^modules/services/monitoring/grafana\\.nix$/"
+      ],
+      "matchStrings": [
+        "communityDashboard \"[^\"]+\" (?<packageName>\\d+) (?<currentValue>\\d+)"
+      ],
+      "depNameTemplate": "grafana-{{packageName}}",
+      "datasourceTemplate": "custom.grafana",
+      "versioningTemplate": "loose"
+    }
+  ],
+  "customDatasources": {
+    "grafana": {
+      "defaultRegistryUrlTemplate": "https://grafana.com/api/dashboards/{{packageName}}",
+      "transformTemplates": [
+        "{\"releases\": [{\"version\": $string(revision)}]}"
+      ]
+    }
+  }
+}

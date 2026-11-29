@@ -14,7 +14,7 @@ python3Packages.buildPythonApplication rec {
   src = fetchFromGitHub {
     owner = "trudenboy";
     repo = "sendspin-bt-bridge";
-    tag = "v2.76.4";
+    tag = "v${version}";
     # GitHub's release archive excludes the upstream tests.
     forceFetchGit = true;
     hash = "sha256-95WXZQXJx/rfEnT1kgiBmu7UTrgHPWGRLTDlM78113U=";
