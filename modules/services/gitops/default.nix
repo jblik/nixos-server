@@ -24,6 +24,11 @@ let
       -i "$CREDENTIALS_DIRECTORY/forgejo-key" \
       -o "UserKnownHostsFile=$CREDENTIALS_DIRECTORY/forgejo-known-hosts" "$@"
   '';
+  gitCredentialHelper = pkgs.writeShellScript "renovate-git-credentials" ''
+    if [ "$1" = get ]; then
+      printf 'username=renovate\npassword=%s\n' "$(cat "$CREDENTIALS_DIRECTORY/SECRET-RENOVATE_TOKEN")"
+    fi
+  '';
   refreshHashes = pkgs.writeShellApplication {
     name = "refresh-source-hashes";
     runtimeInputs = [
@@ -62,7 +67,12 @@ in
           text = "nix flake lock";
         })
       ];
-      environment.GIT_SSH_COMMAND = toString ssh;
+      environment = {
+        GIT_SSH_COMMAND = toString ssh;
+        GIT_CONFIG_COUNT = "1";
+        GIT_CONFIG_KEY_0 = "credential.https://git.steenblik.ch.helper";
+        GIT_CONFIG_VALUE_0 = toString gitCredentialHelper;
+      };
       settings = {
         platform = "forgejo";
         endpoint = "https://git.steenblik.ch/api/v1/";
