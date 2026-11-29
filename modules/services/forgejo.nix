@@ -23,8 +23,21 @@ in
       restartUnits = [ "forgejo-runner-docker.service" ];
     };
 
+    sops.secrets.forgejo-smtp-username = {
+      key = "apple-username";
+      owner = config.services.forgejo.user;
+    };
+    sops.secrets.forgejo-smtp-password = {
+      key = "apple-token";
+      owner = config.services.forgejo.user;
+    };
+
     services.forgejo = {
       enable = true;
+      secrets.mailer = {
+        USER = config.sops.secrets.forgejo-smtp-username.path;
+        PASSWD = config.sops.secrets.forgejo-smtp-password.path;
+      };
       settings = {
         server = {
           DOMAIN = domain;
@@ -36,7 +49,17 @@ in
           SSH_LISTEN_PORT = sshPort;
         };
         repository.DEFAULT_BRANCH = "master";
-        service.DISABLE_REGISTRATION = true;
+        service = {
+          DISABLE_REGISTRATION = true;
+          ENABLE_NOTIFY_MAIL = true;
+        };
+        mailer = {
+          ENABLED = true;
+          PROTOCOL = "smtp+starttls";
+          SMTP_ADDR = "smtp.mail.me.com";
+          SMTP_PORT = config.host.networking.smtpPort;
+          FROM = "forgejo@steenblik.ch";
+        };
         session.COOKIE_SECURE = true;
         actions.ENABLED = true;
       };
