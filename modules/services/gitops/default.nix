@@ -83,6 +83,9 @@ in
         binarySource = "global";
         customEnvVariables = {
           GIT_SSH_COMMAND = toString ssh;
+          GIT_CONFIG_COUNT = "1";
+          GIT_CONFIG_KEY_0 = "credential.https://git.steenblik.ch.helper";
+          GIT_CONFIG_VALUE_0 = toString gitCredentialHelper;
           CREDENTIALS_DIRECTORY = "/run/credentials/renovate.service";
         };
         allowedCommands = [
