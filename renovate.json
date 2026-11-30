@@ -182,6 +182,12 @@
       "versioning": "regex:^act-(?<major>\\d+)\\.(?<minor>\\d+)$"
     }
   ],
+  "hostRules": [
+    {
+      "matchHost": "git.steenblik.ch",
+      "allowInternal": true
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
