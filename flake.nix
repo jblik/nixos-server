@@ -41,6 +41,10 @@
       url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git?ref=master&rev=54d5ce7eff596de78d7a15fa485c906bb6974c6d";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    habit-tracker-api = {
+      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=master&rev=14ecadbbb24fe117fe7b7abb29c30cff61d00046";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     sops-nix = {
       url = "github:Mic92/sops-nix/fe7b4228405aeac2ce7192c2049a6e2bc8637082"; # renovate-ref=master
       inputs.nixpkgs.follows = "nixpkgs";

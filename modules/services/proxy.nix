@@ -26,6 +26,9 @@ let
     // lib.optionalAttrs config.host.home-assistant.enable {
       home = s.home-assistant.config.http.server_port;
     }
+    // lib.optionalAttrs s.habit-tracker-api.enable {
+      habits = s.habit-tracker-api.port;
+    }
     // lib.optionalAttrs config.host.media.enable {
       plex = config.host.media.plex.port;
     };

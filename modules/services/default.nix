@@ -3,6 +3,7 @@
     ./ai.nix
     ./dashboard.nix
     ./forgejo.nix
+    ./habit-tracker-api.nix
     ./gitops
     ./home-assistant.nix
     ./immich.nix

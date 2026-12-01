@@ -1,5 +1,27 @@
 {
   "nodes": {
+    "habit-tracker-api": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796129348,
+        "narHash": "sha256-vnW6LH7JKIgd+DXRVCe38iNabn8mWBLEPwduRggYZu0=",
+        "ref": "master",
+        "rev": "14ecadbbb24fe117fe7b7abb29c30cff61d00046",
+        "revCount": 6,
+        "type": "git",
+        "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git"
+      },
+      "original": {
+        "ref": "master",
+        "rev": "14ecadbbb24fe117fe7b7abb29c30cff61d00046",
+        "type": "git",
+        "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1795745122,
@@ -12,8 +34,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-alertmanager": {
@@ -28,8 +50,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-cloudflare-dyndns": {
@@ -44,8 +66,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-coolercontrol": {
@@ -60,8 +82,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-flaresolverr": {
@@ -76,8 +98,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-forgejo": {
@@ -92,8 +114,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-forgejo-runner": {
@@ -108,8 +130,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-grafana": {
@@ -124,8 +146,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-matter-server": {
@@ -140,8 +162,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "b349185bb79c7cf7ad8ea8c097931730bf473c71"
+        "rev": "b349185bb79c7cf7ad8ea8c097931730bf473c71",
+        "type": "github"
       }
     },
     "nixpkgs-microbin": {
@@ -156,8 +178,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-nginx": {
@@ -172,8 +194,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-node-exporter": {
@@ -188,8 +210,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-open-webui": {
@@ -204,8 +226,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-postgresql": {
@@ -220,8 +242,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-prometheus": {
@@ -236,8 +258,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-prowlarr": {
@@ -252,8 +274,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "b349185bb79c7cf7ad8ea8c097931730bf473c71"
+        "rev": "b349185bb79c7cf7ad8ea8c097931730bf473c71",
+        "type": "github"
       }
     },
     "nixpkgs-qbittorrent": {
@@ -268,8 +290,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-radarr": {
@@ -284,8 +306,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-redis": {
@@ -300,8 +322,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-sabnzbd": {
@@ -316,8 +338,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "b349185bb79c7cf7ad8ea8c097931730bf473c71"
+        "rev": "b349185bb79c7cf7ad8ea8c097931730bf473c71",
+        "type": "github"
       }
     },
     "nixpkgs-sonarr": {
@@ -332,8 +354,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-speedtest": {
@@ -348,8 +370,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-tailscale": {
@@ -364,8 +386,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
+        "rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
+        "type": "github"
       }
     },
     "nixpkgs-tdarr": {
@@ -380,12 +402,13 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "113c61690ba6e41a3ad5d24e97c0e34f87667543"
+        "rev": "113c61690ba6e41a3ad5d24e97c0e34f87667543",
+        "type": "github"
       }
     },
     "root": {
       "inputs": {
+        "habit-tracker-api": "habit-tracker-api",
         "nixpkgs": "nixpkgs",
         "nixpkgs-alertmanager": "nixpkgs-alertmanager",
         "nixpkgs-cloudflare-dyndns": "nixpkgs-cloudflare-dyndns",
@@ -438,10 +461,10 @@
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git",
         "ref": "master",
-        "rev": "54d5ce7eff596de78d7a15fa485c906bb6974c6d"
+        "rev": "54d5ce7eff596de78d7a15fa485c906bb6974c6d",
+        "type": "git",
+        "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git"
       }
     },
     "sops-nix": {
@@ -461,8 +484,8 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
-        "type": "github",
-        "rev": "fe7b4228405aeac2ce7192c2049a6e2bc8637082"
+        "rev": "fe7b4228405aeac2ce7192c2049a6e2bc8637082",
+        "type": "github"
       }
     },
     "unstable-bazarr": {
@@ -477,8 +500,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "b6c8664de9b6cc07fe5666a29f91884ba81197c4"
+        "rev": "b6c8664de9b6cc07fe5666a29f91884ba81197c4",
+        "type": "github"
       }
     },
     "unstable-home-assistant": {
@@ -493,8 +516,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "e62746b0b472753ef019baceab6f1e2e52014980"
+        "rev": "e62746b0b472753ef019baceab6f1e2e52014980",
+        "type": "github"
       }
     },
     "unstable-immich": {
@@ -509,8 +532,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "b6c8664de9b6cc07fe5666a29f91884ba81197c4"
+        "rev": "b6c8664de9b6cc07fe5666a29f91884ba81197c4",
+        "type": "github"
       }
     },
     "unstable-music-assistant": {
@@ -525,8 +548,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4"
+        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
+        "type": "github"
       }
     },
     "unstable-ollama": {
@@ -541,8 +564,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "e62746b0b472753ef019baceab6f1e2e52014980"
+        "rev": "e62746b0b472753ef019baceab6f1e2e52014980",
+        "type": "github"
       }
     },
     "unstable-paperless": {
@@ -557,8 +580,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "8edc0c72e3a38faf5434e40d1f19431125fe4b30"
+        "rev": "8edc0c72e3a38faf5434e40d1f19431125fe4b30",
+        "type": "github"
       }
     },
     "unstable-plex": {
@@ -573,8 +596,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "b6c8664de9b6cc07fe5666a29f91884ba81197c4"
+        "rev": "b6c8664de9b6cc07fe5666a29f91884ba81197c4",
+        "type": "github"
       }
     },
     "unstable-sendspin": {
@@ -589,8 +612,8 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "type": "github",
-        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4"
+        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
+        "type": "github"
       }
     }
   },
