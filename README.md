@@ -28,6 +28,24 @@ through 443 forwarded on the router; `cloudflare-dyndns` keeps their A records c
 
 Certificates come from Let's Encrypt via Cloudflare DNS-01, so port 80 stays closed.
 
+## Habit tracker
+
+`habit-tracker-api` is a remote flake input providing the F#/.NET 11 API at
+`https://habits.steenblik.ch`. Its NixOS module runs as `htapi` and connects to the
+local PostgreSQL database of the same name through peer authentication. Evolve
+applies schema migrations; habits are created and configured through the API.
+
+Before deploying, create the role and database on the server:
+
+```sh
+sudo -u postgres createuser --no-superuser --no-createdb --no-createrole htapi
+sudo -u postgres createdb --owner=htapi htapi
+```
+
+The server's GitOps deploy key needs read access to `jblik/habit-tracker-api`.
+Database provisioning, API setup, and step-by-step Scriptable instructions are in
+the [API README](https://git.steenblik.ch/jblik/habit-tracker-api/src/branch/master/README.md).
+
 ## Secrets
 
 sops-nix: `secrets/secrets.yaml` is committed encrypted, each key becomes
