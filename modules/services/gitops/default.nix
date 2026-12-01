@@ -81,6 +81,12 @@ in
         onboarding = false;
         requireConfig = "required";
         binarySource = "global";
+        hostRules = [
+          {
+            matchHost = "git.steenblik.ch";
+            allowInternal = true;
+          }
+        ];
         customEnvVariables = {
           GIT_SSH_COMMAND = toString ssh;
           GIT_ASKPASS = toString gitAskPass;
