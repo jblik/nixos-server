@@ -42,7 +42,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     habit-tracker-api = {
-      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=master&rev=e9a7fde7fc7b82440ac1f573463e6bf03dc9f7cc";
+      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=master&rev=e4a4d22b856c9192316c1d36f3ed74e8e59ff129";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sops-nix = {
