@@ -201,9 +201,8 @@
         "/^flake\\.nix$/"
       ],
       "matchStrings": [
-        "url = \"git\\+(?<packageName>ssh://[^\"?]+)\\?ref=(?<currentValue>[^&\"]+)&rev=(?<currentDigest>[a-f0-9]{40})\";"
+        "(?<depName>[\\w-]+) = \\{\\s+url = \"git\\+(?<packageName>ssh://[^\"?]+)\\?ref=(?<currentValue>[^&\"]+)&rev=(?<currentDigest>[a-f0-9]{40})\";"
       ],
-      "depNameTemplate": "server-dashboard",
       "datasourceTemplate": "git-refs",
       "versioningTemplate": "git"
     },
