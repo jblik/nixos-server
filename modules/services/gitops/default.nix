@@ -24,10 +24,12 @@ let
       -i "$CREDENTIALS_DIRECTORY/forgejo-key" \
       -o "UserKnownHostsFile=$CREDENTIALS_DIRECTORY/forgejo-known-hosts" "$@"
   '';
-  gitCredentialHelper = pkgs.writeShellScript "renovate-git-credentials" ''
-    if [ "$1" = get ]; then
-      printf 'username=renovate\npassword=%s\n' "$(cat "$CREDENTIALS_DIRECTORY/SECRET-RENOVATE_TOKEN")"
-    fi
+  gitAskPass = pkgs.writeShellScript "renovate-git-askpass" ''
+    case "$1" in
+      "Username for 'https://git.steenblik.ch': ") printf '%s\n' renovate ;;
+      "Password for 'https://renovate@git.steenblik.ch': ") cat "$CREDENTIALS_DIRECTORY/SECRET-RENOVATE_TOKEN" ;;
+      *) exit 1 ;;
+    esac
   '';
   refreshHashes = pkgs.writeShellApplication {
     name = "refresh-source-hashes";
@@ -69,9 +71,7 @@ in
       ];
       environment = {
         GIT_SSH_COMMAND = toString ssh;
-        GIT_CONFIG_COUNT = "1";
-        GIT_CONFIG_KEY_0 = "credential.https://git.steenblik.ch.helper";
-        GIT_CONFIG_VALUE_0 = toString gitCredentialHelper;
+        GIT_ASKPASS = toString gitAskPass;
       };
       settings = {
         platform = "forgejo";
@@ -83,9 +83,7 @@ in
         binarySource = "global";
         customEnvVariables = {
           GIT_SSH_COMMAND = toString ssh;
-          GIT_CONFIG_COUNT = "1";
-          GIT_CONFIG_KEY_0 = "credential.https://git.steenblik.ch.helper";
-          GIT_CONFIG_VALUE_0 = toString gitCredentialHelper;
+          GIT_ASKPASS = toString gitAskPass;
           CREDENTIALS_DIRECTORY = "/run/credentials/renovate.service";
         };
         allowedCommands = [

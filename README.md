@@ -103,7 +103,7 @@ Before the first deployment:
    SOPS decrypts them to root-owned files under `/run/secrets`. systemd supplies
    private copies to the services using credentials; the private key is never put
    in the Nix store. Renovate uses its API token for branches and PRs. Its Git
-   credential helper supplies username `renovate` and that token for HTTPS requests
+   `GIT_ASKPASS` script supplies username `renovate` and that token for HTTPS requests
    to `git.steenblik.ch`, including requests after redirects; deployment
    uses only the read-only SSH key. NixOS login `authorizedKeys` do not need changes.
 6. Merge this configuration and the encrypted secrets into remote `master` before
