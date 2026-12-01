@@ -7,17 +7,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796136704,
-        "narHash": "sha256-th59Ic9Czk58Fydva3kwz++ZM/0kPYMYdRyuK5R1uf0=",
+        "lastModified": 1796137330,
+        "narHash": "sha256-q6zpV1+ZjQLV/QIW1sxHIxCVQwzTZ8v5Tc1Shv4SCLU=",
         "ref": "master",
-        "rev": "ec880665258dce441b5707560258557e643541eb",
-        "revCount": 29,
+        "rev": "4ca7513c19057cb370d31cc8cca0b54861904e20",
+        "revCount": 30,
         "type": "git",
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git"
       },
       "original": {
         "ref": "master",
-        "rev": "ec880665258dce441b5707560258557e643541eb",
+        "rev": "4ca7513c19057cb370d31cc8cca0b54861904e20",
         "type": "git",
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git"
       }
