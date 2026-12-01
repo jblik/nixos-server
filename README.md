@@ -356,7 +356,7 @@ snapshotted ZFS dataset.
 Matter Server runs natively alongside Home Assistant, with persistent pairings
 under `/var/lib/private/matter-server`. In Home Assistant's Matter integration,
 use `ws://127.0.0.1:5580/ws`. The WebSocket endpoint listens only on localhost.
-Home Assistant and Matter Server have independent `unstable-home-assistant` and
+Home Assistant and Matter Server have independent `nixpkgs-home-assistant` and
 `nixpkgs-matter-server` inputs.
 
 TCP 8123 (UI), TCP 21063 (HomeKit), UDP 5353 (mDNS discovery) and UDP 5540 (Matter)
@@ -382,7 +382,7 @@ commands while the wake conditions hold.
 ### Dashboard cards
 
 Home Assistant and its custom integrations use the independently locked
-`unstable-home-assistant` unstable input. Nix installs Atomic Calendar Revive,
+`nixpkgs-home-assistant` stable input. Nix installs Atomic Calendar Revive,
 Flightradar24 Card, and Music Assistant Player Card, plus the Flightradar24 and
 Music Assistant Queue Actions integrations. Music Assistant Player Card is packaged
 from its pinned release asset in `packages/mass-player-card.nix`; the other cards
@@ -406,7 +406,7 @@ Nix registers JavaScript resources under `/local/nixos-lovelace-modules/` and ma
 them in YAML; dashboard layouts remain editable in the UI. Add resource declarations
 in Nix rather than the Resources UI, and avoid installing duplicate copies through
 HACS. Update the packaged integrations and cards with
-a Renovate PR for `unstable-home-assistant`; the local music card has its own PR
+a Renovate PR for `nixpkgs-home-assistant`; the local music card has its own PR
 including its version and asset hash.
 
 ### AI Models
@@ -434,7 +434,7 @@ The key is `sops -d --extract '["ai-api-key"]' secrets/secrets.yaml`.
 ## Package versions
 
 ```sh
-nix eval --json .#versions | jq   # each package: version here, version in nixos-26.05
+nix eval --json .#versions | jq   # each package: version here, version in nixos-26.11
 ```
 
 Each standalone native application has its own `nixpkgs-<app>` input and lock entry, including
@@ -448,7 +448,7 @@ look up a commit on its tracked branch, replace only that input's revision in
 `flake.nix`, then regenerate the lock file:
 
 ```sh
-nix flake metadata github:NixOS/nixpkgs/nixos-26.05 --refresh --json | jq -r .locked.rev
+nix flake metadata github:NixOS/nixpkgs/nixos-26.11 --refresh --json | jq -r .locked.rev
 # Put the selected revision in the desired input URL before locking.
 nix flake lock
 nix eval --json .#versions | jq
@@ -457,15 +457,48 @@ nix eval --json .#versions | jq
 With explicit revisions, `nix flake update <input>` alone cannot advance that input.
 Keep the `renovate-ref` annotation aligned with the branch you intend to track.
 
-Paperless' package, NixOS service module, Tika and Gotenberg use that same input,
+Paperless' package, Tika and Gotenberg use that same input,
 while Gotenberg's Chromium and LibreOffice helpers use the system packages.
-PostgreSQL and Redis keep separate pins because they are shared with Immich. Once Paperless' locked
-revision includes the torchcodec test fix, remove the `extraPythonPackageOverrides`
-override in `packages.nix`. Immich and every other application keep their existing
-locks. Tdarr's server and node share `nixpkgs-tdarr` and update together in one PR.
+PostgreSQL and Redis keep separate pins because they are shared with Immich.
+Tdarr's server and node share `nixpkgs-tdarr` and update together in one PR.
 
 Update the `nixpkgs` revision to update the OS without advancing application pins.
 Build and deploy as described above after checking the selected version.
+
+### NixOS 26.11 upgrade
+
+The OS and the Bazarr, Home Assistant, Immich, Music Assistant, Ollama, Paperless
+and Plex inputs now track 26.11. Other application pins remain independently locked.
+`system.stateVersion` stays at 26.05 and PostgreSQL stays on major version 17.
+
+Sendspin remains on its unstable pin: the bridge checks for `aiosendspin` 9.1.1,
+whereas 26.11 provides 10.2.2. Update and validate bridge compatibility before
+moving that input to stable.
+
+Home Assistant uses UIX in place of card-mod; existing `card_mod:` settings remain
+compatible. After deployment, manually add UI eXtension under Home Assistant
+Settings → Devices & services, then reload dashboard clients, as described in the
+[UIX installation guide](https://uix.lf.technology/quick-start/).
+The transport patch remains local.
+Paperless' AI patch uses 3.5's effective document content, including document versions.
+
+Music Assistant keeps `/var/lib/music-assistant` and the configured Spotify client
+ID. Its current and new packages both exclude upstream's bundled credentials.
+Saved custom credentials remain in the state directory; check Spotify after the
+upgrade because upstream's token migration can require reauthentication.
+
+Before deployment, take recoverable backups of service databases and state,
+including `/var/lib/hass` and `/var/lib/music-assistant`, which are not dedicated
+snapshotted datasets. Immich's ML container tag follows the new server version.
+Database migrations cannot be undone by switching back to an older NixOS generation.
+
+26.11 upgrades Podman to 6. Upstream recommends deploying with `nixos-rebuild boot`
+and rebooting to finish its database migration and clear stale iptables rules.
+Use the deployment command above with `boot` instead of `switch`, then reboot
+manually. Verify ZFS mounts, NVIDIA/CUDA, container networking, Immich, Paperless,
+Home Assistant and Spotify afterward. Review the
+[26.11 release notes](https://github.com/NixOS/nixpkgs/blob/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb/nixos/doc/manual/release-notes/rl-2611.section.md)
+before deployment.
 
 ### Back to plain nixpkgs
 
