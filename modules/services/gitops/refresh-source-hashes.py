@@ -40,7 +40,7 @@ def main():
           {{ system ? builtins.currentSystem }}:
           let
             flake = builtins.getFlake {root};
-            pkgs = import flake.inputs.unstable-home-assistant {{ inherit system; }};
+            pkgs = import flake.inputs.nixpkgs-home-assistant {{ inherit system; }};
           in {{ nr7101 = pkgs.python3Packages.callPackage (builtins.toPath ({root} + "/packages/nr7101.nix")) {{ }}; }}
         '''
         with tempfile.NamedTemporaryFile(mode="w", suffix=".nix") as handle:

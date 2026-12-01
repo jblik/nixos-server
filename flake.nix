@@ -2,7 +2,7 @@
   description = "NixOS home server (storage array, media stack, local AI)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
+    nixpkgs.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
 
     nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
     nixpkgs-cloudflare-dyndns.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
@@ -28,13 +28,13 @@
     nixpkgs-tailscale.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
     nixpkgs-tdarr.url = "github:NixOS/nixpkgs/113c61690ba6e41a3ad5d24e97c0e34f87667543"; # renovate-ref=nixos-26.11
 
-    unstable-bazarr.url = "github:NixOS/nixpkgs/b6c8664de9b6cc07fe5666a29f91884ba81197c4"; # renovate-ref=nixpkgs-unstable # wait
-    unstable-home-assistant.url = "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980"; # renovate-ref=nixpkgs-unstable
-    unstable-immich.url = "github:NixOS/nixpkgs/b6c8664de9b6cc07fe5666a29f91884ba81197c4"; # renovate-ref=nixpkgs-unstable # wait
-    unstable-music-assistant.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixpkgs-unstable # wait
-    unstable-ollama.url = "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980"; # renovate-ref=nixpkgs-unstable
-    unstable-paperless.url = "github:NixOS/nixpkgs/8edc0c72e3a38faf5434e40d1f19431125fe4b30"; # renovate-ref=nixpkgs-unstable # wait
-    unstable-plex.url = "github:NixOS/nixpkgs/b6c8664de9b6cc07fe5666a29f91884ba81197c4"; # renovate-ref=nixpkgs-unstable # wait
+    nixpkgs-bazarr.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-home-assistant.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-immich.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-music-assistant.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-ollama.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-paperless.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-plex.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
     unstable-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixpkgs-unstable # wait
 
     server-dashboard = {

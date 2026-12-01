@@ -25,7 +25,7 @@ let
   ports = [
     s.sonarr.settings.server.port
     s.radarr.settings.server.port
-    s.bazarr.listenPort
+    s.bazarr.settings.general.port
     s.prowlarr.settings.server.port
     s.tdarr.server.webUIPort
     m.cleanuparr.port

@@ -18,7 +18,7 @@
     services.bazarr = {
       enable = true;
       group = "users";
-      listenPort = config.host.media.bazarr.port;
+      settings.general.port = config.host.media.bazarr.port;
     };
     services.prowlarr = {
       enable = true;

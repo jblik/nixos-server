@@ -103,10 +103,8 @@ final: prev: {
 
   tdarr = applicationPkgs.tdarr.tdarr;
 
-  # 26.05 only has the end-of-life 2.x, marked insecure; 3.x needs the same vectorchord.
   immich = applicationPkgs.immich.immich;
 
-  # we run 3.x and the importer needs the same version; 26.05 only has 2.x.
   # Until https://github.com/run-llama/llama_index/pull/22468 lands, per-call think is dropped.
   paperless-ngx = applicationPkgs.paperless.paperless-ngx.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./modules/services/paperless/workflow_ai.patch ];

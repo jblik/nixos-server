@@ -118,8 +118,8 @@
 +            RagContextPromptContext(base_prompt=instructions, context=context),
 +        )
      content = truncate_content(
--        document.content[:4000] or "",
-+        document.content or "",
+-        (document.get_effective_content() or "")[:4000],
++        document.get_effective_content() or "",
          chunk_size=config.llm_embedding_chunk_size,
          context_size=config.llm_context_size,
 -    )
@@ -297,7 +297,7 @@
 +
 +
 +def test_classification_reads_beyond_4000_characters(mock_document):
-+    mock_document.content = "Invoice details. " * 400 + "Final-page reference: ABC-123"
++    mock_document.get_effective_content.return_value = "Invoice details. " * 400 + "Final-page reference: ABC-123"
 +    config = SimpleNamespace(llm_context_size=65536, llm_embedding_chunk_size=1024)
 +
 +    prompt = build_prompt_without_rag(mock_document, config)
@@ -312,7 +312,7 @@
 +    from paperless_ai.client import LLM_SYSTEM_PROMPT
 +    from paperless_ai.indexing import AI_OUTPUT_RESERVE
 +
-+    mock_document.content = "Invoice details. " * 20000
++    mock_document.get_effective_content.return_value = "Invoice details. " * 20000
 +    config = SimpleNamespace(llm_context_size=65536, llm_embedding_chunk_size=1024)
 +    candidates = TaxonomyCandidates(
 +        tags=[TaxonomyCandidate(id=1, name="Invoice", weight=1.0)],

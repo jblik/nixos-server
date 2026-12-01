@@ -68,12 +68,12 @@ in
         mass-queue
         meteoswiss
         roborock_custom_map
+        uix
         vzug
       ];
       customLovelaceModules = with pkgs.home-assistant-custom-lovelace-modules; [
         atomic-calendar-revive
         button-card
-        card-mod
         flightradar24
         kiosk-mode
         mass-player-card
@@ -427,7 +427,7 @@ in
                   message = "command_screen_brightness_level";
                   data.command = 80;
                 };
-              }  
+              }
               {
                 action = "notify.mobile_app_chromebook_tablet";
                 data = {

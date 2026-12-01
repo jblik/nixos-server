@@ -45,7 +45,7 @@ let
       radarr = s.radarr.settings.server.port;
       sportarr = config.host.media.sportarr.port;
       threadfin = config.host.media.threadfin.port;
-      bazarr = s.bazarr.listenPort;
+      bazarr = s.bazarr.settings.general.port;
       prowlarr = s.prowlarr.settings.server.port;
       qbittorrent = s.qbittorrent.webuiPort;
       sabnzbd = s.sabnzbd.settings.misc.port;
