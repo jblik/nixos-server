@@ -58,6 +58,9 @@ let
       server = s.server-dashboard.internalPort;
       grafana = s.grafana.settings.server.http_port;
     }
+    // lib.optionalAttrs s.habit-tracker-api.enable {
+      habits = s.habit-tracker-api.port;
+    }
     // {
       fans = config.host.fans.port;
     };
@@ -115,7 +118,7 @@ in
           useACMEHost = internalDomain;
           locations."/" = proxyTo port;
           extraConfig = ''
-            allow ${config.host.lanCidr};
+            ${lib.optionalString (serviceName != "habits") "allow ${config.host.lanCidr};"}
             allow 100.64.0.0/10;
             allow fd7a:115c:a1e0::/48;
             deny all;
@@ -128,7 +131,18 @@ in
           forceSSL = true;
           enableACME = true;
           acmeRoot = null; # Otherwise nginx sets a webroot and lego tries HTTP-01, which needs port 80 forwarded.
-          locations."/" = proxyTo port;
+          locations =
+            if serviceName == "habits" then
+              {
+                "/".return = "404";
+                "/api/" = proxyTo port;
+                "= /widget.js" = proxyTo port;
+                "= /health" = proxyTo port;
+              }
+            else
+              {
+                "/" = proxyTo port;
+              };
         }
       ) publicServices;
     };

@@ -35,6 +35,11 @@ Certificates come from Let's Encrypt via Cloudflare DNS-01, so port 80 stays clo
 local PostgreSQL database of the same name through peer authentication. Evolve
 applies schema migrations; habits are created and configured through the API.
 
+The management frontend is at `https://habits.internal.steenblik.ch` and only
+accepts Tailscale VPN addresses. Sign in with the API token to create or edit
+habits and record today's values. The public hostname exposes only the
+token-authenticated widget API, script download, and health check.
+
 Before deploying, create the role and database on the server:
 
 ```sh
