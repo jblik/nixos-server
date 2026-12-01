@@ -22,7 +22,7 @@ let
     };
 
     pulsarr = {
-      image = "lakker/pulsarr:1.1.1";
+      image = "lakker/pulsarr:1.2.0";
       environment = {
         PUID = uid;
         PGID = gid;
