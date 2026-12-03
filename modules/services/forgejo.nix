@@ -16,11 +16,37 @@ let
       privileged = true;
     };
   };
+  hostSshConfig = pkgs.writeText "forgejo-host-runner-ssh-config" ''
+    Host ${domain}
+      HostName 127.0.0.1
+      Port ${toString sshPort}
+      User forgejo
+      HostKeyAlias [${domain}]:${toString sshPort}
+      IdentitiesOnly yes
+      BatchMode yes
+      StrictHostKeyChecking yes
+  '';
+  hostSsh = pkgs.writeShellScript "forgejo-host-runner-ssh" ''
+    creds="''${CREDENTIALS_DIRECTORY:-/run/credentials/forgejo-runner-host.service}"
+    exec ${pkgs.openssh}/bin/ssh -F ${hostSshConfig} \
+      -i "$creds/forgejo-key" \
+      -o "UserKnownHostsFile=$creds/forgejo-known-hosts" "$@"
+  '';
+  hostRunnerConfig = (pkgs.formats.yaml { }).generate "forgejo-host-runner.yaml" {
+    runner = {
+      capacity = 1;
+      labels = [ "nixos:host" ];
+      envs.GIT_SSH_COMMAND = toString hostSsh;
+    };
+  };
 in
 {
   config = lib.mkIf config.host.forgejo.enable {
     sops.secrets."forgejo-runner.env" = {
       restartUnits = [ "forgejo-runner-docker.service" ];
+    };
+    sops.secrets."host-runner.env" = {
+      restartUnits = [ "forgejo-runner-host.service" ];
     };
 
     sops.secrets.forgejo-smtp-username = {
@@ -105,6 +131,57 @@ in
             --uuid "1488a82f-9e17-4c9e-95b2-12a46c03ae4e" \
             --token-url "file:$RUNTIME_DIRECTORY/token" \
             --label ${lib.escapeShellArg runnerLabel}
+        '';
+      };
+    };
+
+    systemd.services.forgejo-runner-host = {
+      description = "Forgejo Actions Host Runner";
+      wantedBy = [ "multi-user.target" ];
+      wants = [
+        "network-online.target"
+        "forgejo.service"
+      ];
+      after = [
+        "network-online.target"
+        "forgejo.service"
+      ];
+      path = [
+        config.nix.package
+        pkgs.bash
+        pkgs.coreutils
+        pkgs.curl
+        pkgs.git
+        pkgs.nodejs
+        pkgs.openssh
+        pkgs.python3
+      ];
+      environment = {
+        HOME = "/var/lib/forgejo-runner-host";
+        GIT_SSH_COMMAND = toString hostSsh;
+      };
+      serviceConfig = {
+        DynamicUser = true;
+        User = "forgejo-runner-host";
+        StateDirectory = "forgejo-runner-host";
+        RuntimeDirectory = "forgejo-runner-host";
+        RuntimeDirectoryMode = "0700";
+        WorkingDirectory = "/var/lib/forgejo-runner-host";
+        LoadCredential = [
+          "runner-config:${config.sops.secrets."host-runner.env".path}"
+          "forgejo-key:${config.sops.secrets.gitops-ssh-key.path}"
+          "forgejo-known-hosts:${config.sops.secrets.gitops-known-hosts.path}"
+        ];
+        Restart = "always";
+        RestartSec = 2;
+        ExecStart = pkgs.writeShellScript "forgejo-runner-host-start" ''
+          umask 077
+          {
+            cat "$CREDENTIALS_DIRECTORY/runner-config"
+            printf '\n'
+            cat ${hostRunnerConfig}
+          } > "$RUNTIME_DIRECTORY/config.yaml"
+          exec ${lib.getExe pkgs.forgejo-runner} daemon --config "$RUNTIME_DIRECTORY/config.yaml"
         '';
       };
     };
