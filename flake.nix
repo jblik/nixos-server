@@ -4,28 +4,28 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
 
-    nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-cloudflare-dyndns.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-coolercontrol.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-flaresolverr.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-forgejo.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-forgejo-runner.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-grafana.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-matter-server.url = "github:NixOS/nixpkgs/b349185bb79c7cf7ad8ea8c097931730bf473c71"; # renovate-ref=nixos-26.05
-    nixpkgs-microbin.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-nginx.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-node-exporter.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-open-webui.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-postgresql.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-prometheus.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-prowlarr.url = "github:NixOS/nixpkgs/b349185bb79c7cf7ad8ea8c097931730bf473c71"; # renovate-ref=nixos-26.05
-    nixpkgs-qbittorrent.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-radarr.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-redis.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-sabnzbd.url = "github:NixOS/nixpkgs/b349185bb79c7cf7ad8ea8c097931730bf473c71"; # renovate-ref=nixos-26.05
-    nixpkgs-sonarr.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-speedtest.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
-    nixpkgs-tailscale.url = "github:NixOS/nixpkgs/2ced669bc364aaadc953d5891c0d3edb6f521a00"; # renovate-ref=nixos-26.05
+    nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-cloudflare-dyndns.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-coolercontrol.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-flaresolverr.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-forgejo.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-forgejo-runner.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-grafana.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-matter-server.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-microbin.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-nginx.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-node-exporter.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-open-webui.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-postgresql.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-prometheus.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-prowlarr.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-qbittorrent.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-radarr.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-redis.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-sabnzbd.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-sonarr.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-speedtest.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
+    nixpkgs-tailscale.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
     nixpkgs-tdarr.url = "github:NixOS/nixpkgs/113c61690ba6e41a3ad5d24e97c0e34f87667543"; # renovate-ref=nixos-26.11
 
     nixpkgs-bazarr.url = "github:NixOS/nixpkgs/8ffbc60b79e394393670d18a3c9a6b3d72aac6eb"; # renovate-ref=nixos-26.11
