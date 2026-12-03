@@ -45,7 +45,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sops-nix = {
-      url = "github:Mic92/sops-nix/3ff784e2712f4eb94d8f4525710008c73e050f2d"; # renovate-ref=master
+      url = "github:Mic92/sops-nix/d797e27c9d03344ffafabb8552549441517b04df"; # renovate-ref=master
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
