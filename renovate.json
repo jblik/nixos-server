@@ -4,7 +4,9 @@
     "custom.regex"
   ],
   "automerge": true,
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "assignees": [
     "jblik"
   ],
