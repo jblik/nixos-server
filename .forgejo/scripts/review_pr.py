@@ -1204,7 +1204,9 @@ def main() -> None:
         tail = "\n".join(log_text.splitlines()[-100:])[-8000:]
         body = (
             "NixOS system build failed (`nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link`).\n\n"
-            f"```\n{tail}\n```"
+            "<details><summary>Build log</summary>\n\n"
+            f"```\n{tail}\n```\n\n"
+            "</details>"
         )
         submit_review(api_url, repo, pr_number, token, "REQUEST_CHANGES", body, head_sha)
         return
