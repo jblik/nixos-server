@@ -119,5 +119,21 @@
           here = pkgs.${name}.version;
           nixpkgs = stable.${name}.version or null;
         }) (nixpkgs.lib.filterAttrs (_: nixpkgs.lib.isDerivation) (overlay pkgs pkgs));
+
+      packageInfo =
+        let
+          inherit (self.nixosConfigurations."nixos-server") pkgs;
+          metaFor = p: {
+            version = p.version or null;
+            changelog = p.meta.changelog or null;
+            homepage = p.meta.homepage or null;
+            srcHomepage = p.src.meta.homepage or null;
+          };
+          derivations = nixpkgs.lib.filterAttrs (_: nixpkgs.lib.isDerivation) (overlay pkgs pkgs);
+        in
+        (nixpkgs.lib.mapAttrs (name: _: metaFor pkgs.${name}) derivations)
+        // {
+          coolercontrold = metaFor pkgs.coolercontrol.coolercontrold;
+        };
     };
 }
