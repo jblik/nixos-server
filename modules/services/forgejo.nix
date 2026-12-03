@@ -32,13 +32,14 @@ let
       -i "$creds/forgejo-key" \
       -o "UserKnownHostsFile=$creds/forgejo-known-hosts" "$@"
   '';
-  hostRunnerConfig = (pkgs.formats.yaml { }).generate "forgejo-host-runner.yaml" {
-    runner = {
-      capacity = 1;
-      labels = [ "nixos:host" ];
-      envs.GIT_SSH_COMMAND = toString hostSsh;
-    };
-  };
+  hostRunnerConfig = pkgs.writeText "forgejo-host-runner.yaml" ''
+    runner:
+      capacity: 1
+      labels:
+        - "nixos:host"
+      envs:
+        GIT_SSH_COMMAND: ${hostSsh}
+  '';
 in
 {
   config = lib.mkIf config.host.forgejo.enable {
