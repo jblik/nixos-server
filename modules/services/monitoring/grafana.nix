@@ -428,8 +428,8 @@ let
       "server.json" = pkgs.writeText "server.json" (builtins.toJSON server);
       "fans.json" = pkgs.writeText "fans.json" (builtins.toJSON fanDashboard);
       "node-exporter-full.json" =
-        communityDashboard "node-exporter-full" 1860 45
-          "sha256-GExrdAnzBtp1Ul13cvcZRbEM6iOtFrXXjEaY6g6lGYY=";
+        communityDashboard "node-exporter-full" 1860 46
+          "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
       "nvidia-gpu.json" =
         communityDashboard "nvidia-gpu" 14574 15
           "sha256-L1yXeL3LLnyPHlS0l30075gO+WS/WE3zXD8eNeR1r80=";
