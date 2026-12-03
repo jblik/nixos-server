@@ -42,5 +42,7 @@ jobs:
           PR_BASE_REF: ${{ github.base_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          git fetch origin "$PR_BASE_REF"
-          python3 .forgejo/scripts/review_pr.py
+          if ! git rev-parse --verify "origin/$PR_BASE_REF" >/dev/null 2>&1; then
+            git fetch origin "$PR_BASE_REF"
+          fi
+          python3 -u .forgejo/scripts/review_pr.py

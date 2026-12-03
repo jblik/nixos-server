@@ -259,7 +259,7 @@ def ollama_chat(
         "model": model,
         "messages": messages,
         "think": True,
-        "stream": False,
+        "stream": True,
         "options": {"num_ctx": 32768},
     }
     if tools is not None:
@@ -272,8 +272,50 @@ def ollama_chat(
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+    content_parts: list[str] = []
+    thinking_parts: list[str] = []
+    tool_calls: list[dict] = []
+    in_thinking = False
+    in_content = False
+
     with urllib.request.urlopen(req, timeout=600) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", errors="replace").strip()
+            if not line:
+                continue
+            chunk = json.loads(line)
+            msg = chunk.get("message", {})
+
+            thinking = msg.get("thinking") or ""
+            if thinking:
+                if not in_thinking:
+                    print("\n[thinking] ", end="", flush=True)
+                    in_thinking = True
+                print(thinking, end="", flush=True)
+                thinking_parts.append(thinking)
+
+            content = msg.get("content") or ""
+            if content:
+                if not in_content:
+                    if in_thinking:
+                        print("", flush=True)
+                    print("\n[response] ", end="", flush=True)
+                    in_content = True
+                print(content, end="", flush=True)
+                content_parts.append(content)
+
+            if msg.get("tool_calls"):
+                tool_calls.extend(msg["tool_calls"])
+
+    if in_thinking or in_content:
+        print("", flush=True)
+
+    message: dict = {"role": "assistant", "content": "".join(content_parts)}
+    if thinking_parts:
+        message["thinking"] = "".join(thinking_parts)
+    if tool_calls:
+        message["tool_calls"] = tool_calls
+    return {"message": message}
 
 
 def parse_review_json(text: str) -> dict | None:
@@ -328,7 +370,8 @@ def run_review_agent(
         {"role": "user", "content": user_prompt},
     ]
 
-    for _ in range(MAX_TOOL_ROUNDS):
+    for round_num in range(1, MAX_TOOL_ROUNDS + 1):
+        print(f"[review] calling {model} (round {round_num}/{MAX_TOOL_ROUNDS})...", flush=True)
         response = ollama_chat(ollama_url, model, messages, tools=TOOLS)
         message = response.get("message", {})
         messages.append(message)
@@ -345,10 +388,11 @@ def run_review_agent(
             name = fn.get("name", "")
             raw_args = fn.get("arguments", {})
             args = json.loads(raw_args) if isinstance(raw_args, str) else (raw_args or {})
-            print(f"[tool] {name}({json.dumps(args)})", file=sys.stderr)
+            print(f"[tool] {name}({json.dumps(args)})", flush=True)
             result = execute_tool(name, args, base_ref)
             messages.append({"role": "tool", "tool_name": name, "content": result})
 
+    print(f"[review] requesting structured JSON from {model}...", flush=True)
     messages.append(
         {
             "role": "user",
