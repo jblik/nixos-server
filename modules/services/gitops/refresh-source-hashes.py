@@ -25,7 +25,6 @@ def main():
         return
 
     attributes = {
-        "nginx": "nginxStable",
         "ha-zyxel": "home-assistant-custom-components.ha-zyxel",
         "mass-player-card": "home-assistant-custom-lovelace-modules.mass-player-card",
         "meteoswiss-card": "home-assistant-custom-lovelace-modules.meteoswiss-card",
@@ -33,7 +32,7 @@ def main():
         "sendspin-bt-bridge": "sendspin-bt-bridge",
         "vzug": "home-assistant-custom-components.vzug",
     }
-    filename = "packages.nix" if name == "nginx" else f"packages/{name}.nix"
+    filename = f"packages/{name}.nix"
     if name == "nr7101":
         root = json.dumps(str(Path.cwd()))
         expression = f'''

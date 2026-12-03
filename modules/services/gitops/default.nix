@@ -94,7 +94,7 @@ in
         };
         allowedCommands = [
           "^refresh-flake-lock$"
-          "^refresh-source-hashes (nginx|ha-zyxel|mass-player-card|meteoswiss-card|meteoswiss|nr7101|sendspin-bt-bridge|vzug|grafana-[0-9]+)$"
+          "^refresh-source-hashes (ha-zyxel|mass-player-card|meteoswiss-card|meteoswiss|nr7101|sendspin-bt-bridge|vzug|grafana-[0-9]+)$"
         ];
       };
     };

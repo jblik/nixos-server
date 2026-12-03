@@ -121,20 +121,6 @@
     },
     {
       "matchDepNames": [
-        "nginx"
-      ],
-      "postUpgradeTasks": {
-        "commands": [
-          "refresh-source-hashes nginx"
-        ],
-        "fileFilters": [
-          "packages.nix"
-        ],
-        "executionMode": "branch"
-      }
-    },
-    {
-      "matchDepNames": [
         "ha-zyxel"
       ],
       "postUpgradeTasks": {
@@ -288,20 +274,6 @@
       "packageNameTemplate": "siku2/hass-vzug",
       "datasourceTemplate": "github-tags",
       "extractVersionTemplate": "^v?(?<version>.*)$",
-      "versioningTemplate": "semver-coerced"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^packages\\.nix$/"
-      ],
-      "matchStrings": [
-        "nginxStable = [\\s\\S]*?version = \"(?<currentValue>[^\"\\n]+)\";"
-      ],
-      "depNameTemplate": "nginx",
-      "packageNameTemplate": "nginx/nginx",
-      "datasourceTemplate": "github-tags",
-      "extractVersionTemplate": "^release-(?<version>.*)$",
       "versioningTemplate": "semver-coerced"
     },
     {
