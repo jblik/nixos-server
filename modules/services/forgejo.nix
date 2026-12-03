@@ -89,6 +89,7 @@ in
         };
         session.COOKIE_SECURE = true;
         actions.ENABLED = true;
+        webhook.ALLOWED_HOST_LIST = "loopback";
       };
     };
 

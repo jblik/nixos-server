@@ -205,6 +205,11 @@ in
         default = 2222;
         description = "Forgejo SSH port. Also update the dashboard input URL in flake.nix when changing it.";
       };
+      renovateWebhookPort = lib.mkOption {
+        type = lib.types.port;
+        default = 8089;
+        description = "Localhost port for the Forgejo-to-Renovate webhook listener.";
+      };
     };
 
     immich.enable = lib.mkEnableOption "the Immich photo library (modules/services/immich.nix)";

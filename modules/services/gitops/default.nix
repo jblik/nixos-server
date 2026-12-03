@@ -48,6 +48,7 @@ in
     sops.secrets = {
       renovate-token = { };
       renovate-github-token = { };
+      renovate-webhook-secret = { };
       gitops-ssh-key = { };
       gitops-known-hosts = { };
     };
@@ -108,6 +109,36 @@ in
         config.sops.secrets.gitops-known-hosts.path
       ];
       serviceConfig.LoadCredential = credentials;
+    };
+
+    systemd.services.renovate-webhook = {
+      description = "Forgejo webhook listener for Renovate";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "forgejo.service" ];
+      unitConfig.ConditionPathExists = [
+        config.sops.secrets.renovate-webhook-secret.path
+      ];
+      environment = {
+        WEBHOOK_PORT = toString config.host.forgejo.renovateWebhookPort;
+        PYTHONUNBUFFERED = "1";
+      };
+      path = [ pkgs.systemd ];
+      serviceConfig = {
+        ExecStart = "${lib.getExe pkgs.python3} ${./renovate-webhook.py}";
+        LoadCredential = [
+          "webhook-secret:${config.sops.secrets.renovate-webhook-secret.path}"
+        ];
+        Restart = "always";
+        RestartSec = 2;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        CapabilityBoundingSet = "";
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_UNIX"
+        ];
+      };
     };
 
     system.autoUpgrade = {
