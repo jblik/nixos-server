@@ -15,8 +15,8 @@ buildHomeAssistantComponent {
   src = fetchFromGitHub {
     owner = "zulufoxtrot";
     repo = "ha-zyxel";
-    rev = "88204c5605abafe246658bf073642afce36ccfbb";
-    hash = "sha256-J6DwM73J+iaYUehzy8ql5yXUhq0iwed9Xm3sV26SNBU=";
+    rev = "058e63a4c09de8cc86c877da9c45e995b46b904e";
+    hash = "sha256-UtunMD3lPvDlkJmjHKzxqWL9lUJIwSZ83QEO92CatpM=";
   };
 
   dependencies = [
