@@ -10,14 +10,14 @@
 
 buildPythonPackage (finalAttrs: {
   pname = "nr7101";
-  version = "2.0.2";
+  version = "2.0.3";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "zulufoxtrot";
     repo = "nr7101";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-9wysByebktT01XB3heMLOYTdN3ZIzQA3dmowa5N44GA=";
+    hash = "sha256-/dT1QCZ2zs2QnJXO8My61unv8ooP4jxHF7I1EPdedi0=";
   };
 
   build-system = [ setuptools ];
