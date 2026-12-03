@@ -983,7 +983,7 @@ def fetch_pr_discussion(api_url: str, repo: str, pr_number: str, token: str) -> 
 
 def compute_diff_patch_id(base_rev: str) -> str | None:
     diff = subprocess.run(
-        ["git", "diff", f"{base_rev}...HEAD"],
+        ["git", "diff", "-U0", f"{base_rev}...HEAD"],
         cwd=REPO_ROOT,
         capture_output=True,
         check=False,
