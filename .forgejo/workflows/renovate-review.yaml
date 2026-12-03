@@ -2,7 +2,7 @@ name: Renovate Auto-Build & AI Review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, closed]
 
 concurrency:
   group: renovate-${{ github.event.pull_request.number }}
@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   build-and-review:
-    if: startsWith(github.head_ref, 'renovate/')
+    if: github.event.action != 'closed' && startsWith(github.head_ref, 'renovate/')
     runs-on: nixos
     steps:
       - name: Checkout PR head
