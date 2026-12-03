@@ -1,0 +1,46 @@
+name: Renovate Auto-Build & AI Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: renovate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-review:
+    if: startsWith(github.head_ref, 'renovate/')
+    runs-on: nixos
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Build NixOS system
+        env:
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          log_file=$(mktemp)
+          trap 'rm -f "$log_file"' EXIT
+          if ! nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link 2>&1 | tee "$log_file"; then
+            python3 .forgejo/scripts/review_pr.py --build-failed "$log_file"
+            exit 1
+          fi
+
+      - name: Run AI PR review
+        env:
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch origin "$PR_BASE_REF"
+          python3 .forgejo/scripts/review_pr.py
