@@ -431,8 +431,8 @@ let
         communityDashboard "node-exporter-full" 1860 46
           "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
       "nvidia-gpu.json" =
-        communityDashboard "nvidia-gpu" 14574 15
-          "sha256-L1yXeL3LLnyPHlS0l30075gO+WS/WE3zXD8eNeR1r80=";
+        communityDashboard "nvidia-gpu" 14574 20
+          "sha256-oLA8kk2WLpBETptXAJHk327xAmHAnnHPoPe3rCnjCKM=";
     }
     // lib.optionalAttrs host.media.enable {
       "nordvpn.json" = pkgs.writeText "nordvpn.json" (builtins.toJSON nordvpn);
