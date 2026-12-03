@@ -1,4 +1,5 @@
 import argparse
+import html
 import ipaddress
 import json
 import os
@@ -7,6 +8,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,6 +18,23 @@ MAX_TOOL_ROUNDS = 10
 MAX_TOOL_OUTPUT = 16_000
 MAX_FETCH_BYTES = 32_000
 MAX_INITIAL_DIFF = 24_000
+MAX_CHANGELOG_CHARS = 6_000
+
+INPUT_TO_PACKAGES: dict[str, list[str]] = {
+    "alertmanager": ["prometheus-alertmanager"],
+    "coolercontrol": ["coolercontrold"],
+    "forgejo": ["forgejo-lts"],
+    "matter-server": ["python-matter-server"],
+    "music-assistant": ["music-assistant", "airplay-cli", "go-librespot"],
+    "nginx": ["nginxStable"],
+    "node-exporter": ["prometheus-node-exporter"],
+    "ollama": ["ollama-cuda"],
+    "paperless": ["paperless-ngx", "tika", "gotenberg"],
+    "postgresql": ["postgresql_17"],
+    "qbittorrent": ["qbittorrent-nox"],
+    "sendspin": ["sendspin-bt-bridge"],
+    "speedtest": ["ookla-speedtest"],
+}
 
 REVIEW_SCHEMA = {
     "type": "object",
@@ -351,20 +370,494 @@ def parse_review_json(text: str) -> dict | None:
     }
 
 
+def get_changed_files(base_rev: str) -> list[str]:
+    proc = subprocess.run(
+        ["git", "diff", "--name-only", f"{base_rev}...HEAD"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        return []
+    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def get_changed_flake_inputs(base_rev: str) -> list[str]:
+    proc = subprocess.run(
+        ["git", "diff", "-U0", f"{base_rev}...HEAD", "--", "flake.nix"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        return []
+    inputs: list[str] = []
+    seen: set[str] = set()
+    for line in proc.stdout.splitlines():
+        if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
+            continue
+        match = re.match(r"^[+-]\s*([\w-]+)(?:\.url\s*=|\s*=\s*\{)", line)
+        if match and match.group(1) not in seen:
+            seen.add(match.group(1))
+            inputs.append(match.group(1))
+    return inputs
+
+
+def is_nixpkgs_pin_only(changed_files: list[str], changed_inputs: list[str]) -> bool:
+    if not changed_files or not changed_inputs:
+        return False
+    if not set(changed_files).issubset({"flake.nix", "flake.lock"}):
+        return False
+    return all(name.startswith(("nixpkgs-", "unstable-")) for name in changed_inputs)
+
+
+def packages_for_input(input_name: str, package_info: dict[str, dict]) -> list[str]:
+    suffix = re.sub(r"^(?:nixpkgs-|unstable-)", "", input_name)
+    candidates = INPUT_TO_PACKAGES.get(suffix, [suffix])
+    return [name for name in candidates if name in package_info]
+
+
+def eval_package_info(repo_dir: Path) -> dict[str, dict] | None:
+    for attr, is_versions in (("packageInfo", False), ("versions", True)):
+        proc = subprocess.run(
+            ["nix", "eval", "--json", f"{repo_dir}#{attr}"],
+            cwd=repo_dir,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        if proc.returncode == 0:
+            data = json.loads(proc.stdout)
+            if is_versions:
+                return {
+                    name: {
+                        "version": info.get("here"),
+                        "changelog": None,
+                        "homepage": None,
+                        "srcHomepage": None,
+                    }
+                    for name, info in data.items()
+                    if isinstance(info, dict)
+                }
+            return data
+    return None
+
+
+def eval_base_package_info(base_rev: str) -> dict[str, dict] | None:
+    with tempfile.TemporaryDirectory(prefix="review-base-") as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        add_proc = subprocess.run(
+            ["git", "worktree", "add", "--detach", str(tmp_path), base_rev],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if add_proc.returncode != 0:
+            print(f"[warn] git worktree add failed: {add_proc.stderr.strip()}", file=sys.stderr)
+            return None
+        try:
+            return eval_package_info(tmp_path)
+        finally:
+            subprocess.run(
+                ["git", "worktree", "remove", "--force", str(tmp_path)],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+
+
+def diff_package_info(base_info: dict[str, dict], head_info: dict[str, dict]) -> list[dict]:
+    changed: list[dict] = []
+    for name in sorted(set(base_info) | set(head_info)):
+        old_entry = base_info.get(name) or {}
+        new_entry = head_info.get(name) or {}
+        old_ver = old_entry.get("version")
+        new_ver = new_entry.get("version")
+        if old_ver == new_ver:
+            continue
+        raw_changelog = new_entry.get("changelog")
+        if isinstance(raw_changelog, list):
+            raw_changelog = raw_changelog[0] if raw_changelog else None
+        changed.append(
+            {
+                "name": name,
+                "old_version": old_ver,
+                "new_version": new_ver,
+                "changelog": raw_changelog,
+                "homepage": new_entry.get("homepage"),
+                "src_homepage": new_entry.get("srcHomepage"),
+                "changelog_url": None,
+                "changelog_text": None,
+            }
+        )
+    return changed
+
+
+def normalize_version(version: str) -> str:
+    cleaned = version.strip()
+    for prefix in ("refs/tags/", "release-", "v", "V"):
+        if cleaned.startswith(prefix):
+            cleaned = cleaned[len(prefix) :]
+    return cleaned
+
+
+def html_to_markdown(raw_html: str) -> str:
+    text = re.sub(r"<li[^>]*>\s*", "- ", raw_html)
+    text = re.sub(r"</li>", "\n", text)
+    text = re.sub(r"<(?:p|br|div|h[1-6])[^>]*>", "\n", text)
+    text = re.sub(r"</(?:p|div|ul|ol|h[1-6])>", "\n", text)
+    text = re.sub(r"<a[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", r"[\2](\1)", text, flags=re.DOTALL)
+    text = re.sub(r"<(?:strong|b)[^>]*>(.*?)</(?:strong|b)>", r"**\1**", text, flags=re.DOTALL)
+    text = re.sub(r"<code[^>]*>(.*?)</code>", r"`\1`", text, flags=re.DOTALL)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = html.unescape(text)
+    lines = [line.rstrip() for line in text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def fetch_json(url: str, extra_headers: dict[str, str] | None = None) -> object:
+    validate_public_url(url)
+    opener = urllib.request.build_opener(SafeRedirectHandler)
+    headers = {"User-Agent": "nixos-server-pr-reviewer", "Accept": "application/json"}
+    if extra_headers:
+        headers.update(extra_headers)
+    req = urllib.request.Request(url, headers=headers)
+    with opener.open(req, timeout=20) as resp:
+        return json.loads(resp.read(512_000).decode("utf-8", errors="replace"))
+
+
+def extract_repo_url(pkg: dict, host: str) -> str | None:
+    pattern = re.compile(rf"https?://{re.escape(host)}/([^/\s#?]+/[^/\s#?]+)")
+    for field in ("changelog", "src_homepage", "homepage"):
+        val = pkg.get(field)
+        if isinstance(val, str):
+            match = pattern.search(val)
+            if match:
+                return match.group(1).removesuffix(".git")
+    return None
+
+
+def version_tuple(version: str) -> tuple[int, ...] | None:
+    match = re.match(r"^(\d+(?:\.\d+)*)", normalize_version(version))
+    if not match:
+        return None
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
+def select_releases(
+    releases: list[dict],
+    old_version: str | None,
+    new_version: str | None,
+    tag_key: str = "tag_name",
+    body_key: str = "body",
+) -> list[dict]:
+    if not new_version:
+        return []
+    old_norm = normalize_version(old_version) if old_version else None
+    new_norm = normalize_version(new_version)
+    old_ver_t = version_tuple(old_version) if old_version else None
+    new_ver_t = version_tuple(new_version)
+    selected: list[dict] = []
+    found_new = False
+    for rel in releases:
+        tag = str(rel.get(tag_key) or "")
+        tag_norm = normalize_version(tag)
+        if not found_new:
+            if tag_norm == new_norm or tag_norm.startswith(f"{new_norm}-"):
+                found_new = True
+                selected.append(rel)
+            continue
+        if old_norm and (tag_norm == old_norm or tag_norm.startswith(f"{old_norm}-")):
+            break
+        if old_ver_t and new_ver_t:
+            rel_t = version_tuple(tag)
+            if rel_t and not (old_ver_t < rel_t <= new_ver_t):
+                continue
+        selected.append(rel)
+        if len(selected) >= 5:
+            break
+    return selected
+
+
+def format_release_entries(releases: list[dict], tag_key: str = "tag_name", body_key: str = "body") -> str:
+    sections: list[str] = []
+    for rel in releases:
+        tag = str(rel.get(tag_key) or "")
+        name = str(rel.get("name") or tag).strip()
+        body = str(rel.get(body_key) or "").strip()
+        heading = f"#### {name}" if name and name != tag else f"#### {tag}"
+        sections.append(f"{heading}\n\n{body}" if body else heading)
+    return truncate("\n\n".join(sections), MAX_CHANGELOG_CHARS)
+
+
+def fetch_github_releases(owner_repo: str, old_version: str | None, new_version: str | None) -> tuple[str | None, str | None]:
+    headers: dict[str, str] = {}
+    gh_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("RENOVATE_GITHUB_COM_TOKEN")
+    if gh_token:
+        headers["Authorization"] = f"Bearer {gh_token}"
+    try:
+        releases = fetch_json(f"https://api.github.com/repos/{owner_repo}/releases?per_page=20", headers)
+    except Exception:
+        releases = []
+    if isinstance(releases, list):
+        selected = select_releases(releases, old_version, new_version)
+        if selected:
+            url = selected[0].get("html_url") or f"https://github.com/{owner_repo}/releases"
+            return format_release_entries(selected), url
+    if new_version:
+        for candidate in (f"v{new_version}", new_version):
+            try:
+                rel = fetch_json(f"https://api.github.com/repos/{owner_repo}/releases/tags/{candidate}", headers)
+                if isinstance(rel, dict) and rel.get("tag_name"):
+                    url = rel.get("html_url") or f"https://github.com/{owner_repo}/releases/tag/{candidate}"
+                    return format_release_entries([rel]), url
+            except Exception:
+                continue
+    return None, f"https://github.com/{owner_repo}/releases"
+
+
+def fetch_forgejo_releases(
+    host: str,
+    owner_repo: str,
+    old_version: str | None,
+    new_version: str | None,
+) -> tuple[str | None, str | None]:
+    try:
+        releases = fetch_json(f"https://{host}/api/v1/repos/{owner_repo}/releases?limit=15")
+    except Exception:
+        return None, f"https://{host}/{owner_repo}/releases"
+    if isinstance(releases, list):
+        selected = select_releases(releases, old_version, new_version)
+        if selected:
+            url = selected[0].get("html_url") or f"https://{host}/{owner_repo}/releases"
+            return format_release_entries(selected), url
+    return None, f"https://{host}/{owner_repo}/releases"
+
+
+def fetch_gitlab_releases(owner_repo: str, old_version: str | None, new_version: str | None) -> tuple[str | None, str | None]:
+    encoded = urllib.parse.quote(owner_repo, safe="")
+    try:
+        releases = fetch_json(f"https://gitlab.com/api/v4/projects/{encoded}/releases?per_page=15")
+    except Exception:
+        return None, f"https://gitlab.com/{owner_repo}/-/releases"
+    if isinstance(releases, list):
+        selected = select_releases(releases, old_version, new_version, body_key="description")
+        if selected:
+            url = (selected[0].get("_links") or {}).get("self") or f"https://gitlab.com/{owner_repo}/-/releases"
+            return format_release_entries(selected, body_key="description"), url
+    return None, f"https://gitlab.com/{owner_repo}/-/releases"
+
+
+def fetch_plex_changelog(old_version: str | None, new_version: str | None) -> tuple[str | None, str | None]:
+    topic_url = "https://forums.plex.tv/t/plex-media-server/30447"
+    if not new_version:
+        return None, topic_url
+    try:
+        topic = fetch_json(f"{topic_url}.json")
+        stream = ((topic or {}).get("post_stream") or {}).get("stream") or []
+        if not stream:
+            return None, topic_url
+        recent_ids = stream[-20:]
+        qs = "&".join(f"post_ids[]={pid}" for pid in recent_ids)
+        data = fetch_json(f"https://forums.plex.tv/t/30447/posts.json?{qs}")
+        posts = list(reversed(((data or {}).get("post_stream") or {}).get("posts") or []))
+    except Exception:
+        return None, topic_url
+
+    new_base = new_version.split("-", 1)[0]
+    old_base = old_version.split("-", 1)[0] if old_version else None
+    matched_sections: list[str] = []
+    matched_url: str | None = None
+    found_new = False
+    for post in posts:
+        cooked = str(post.get("cooked") or "")
+        md = html_to_markdown(cooked)
+        first_line = md.splitlines()[0] if md else ""
+        if old_base and old_base in first_line and found_new:
+            break
+        if new_base in first_line:
+            found_new = True
+        if found_new and ("NEW:" in md or "FIXES:" in md):
+            matched_sections.append(md)
+            if not matched_url and post.get("post_number"):
+                matched_url = f"{topic_url}/{post['post_number']}"
+            if len(matched_sections) >= 3:
+                break
+    if matched_sections:
+        return truncate("\n\n---\n\n".join(matched_sections), MAX_CHANGELOG_CHARS), matched_url or topic_url
+    return None, topic_url
+
+
+def fetch_changelog_url(url: str, old_version: str | None, new_version: str | None) -> tuple[str | None, str | None]:
+    fetch_url = url
+    gh_blob = re.match(r"^https://github\.com/([^/]+/[^/]+)/blob/([^/]+)/(.*)$", url)
+    if gh_blob:
+        fetch_url = f"https://raw.githubusercontent.com/{gh_blob.group(1)}/{gh_blob.group(2)}/{gh_blob.group(3)}"
+    try:
+        raw = tool_fetch_url({"url": fetch_url})
+    except Exception:
+        return None, url
+    text = html_to_markdown(raw) if "<html" in raw[:500].lower() or "<p>" in raw[:500].lower() else raw
+    if old_version:
+        old_norm = normalize_version(old_version)
+        idx = text.find(old_norm)
+        if idx > 200:
+            text = text[:idx].rstrip()
+    return truncate(text.strip(), MAX_CHANGELOG_CHARS) or None, url
+
+
+def fetch_package_changelog(pkg: dict) -> dict:
+    enriched = dict(pkg)
+    name = pkg["name"]
+    old_ver = pkg.get("old_version")
+    new_ver = pkg.get("new_version")
+
+    if name == "plex":
+        text, url = fetch_plex_changelog(old_ver, new_ver)
+        enriched["changelog_text"], enriched["changelog_url"] = text, url
+        return enriched
+
+    if name == "nginxStable":
+        text, url = fetch_changelog_url("https://nginx.org/en/CHANGES", old_ver, new_ver)
+        enriched["changelog_text"], enriched["changelog_url"] = text, url
+        return enriched
+
+    gh_repo = extract_repo_url(pkg, "github.com")
+    if gh_repo:
+        text, url = fetch_github_releases(gh_repo, old_ver, new_ver)
+        if text:
+            enriched["changelog_text"], enriched["changelog_url"] = text, url
+            return enriched
+
+    for forgejo_host in ("codeberg.org", "code.forgejo.org"):
+        fj_repo = extract_repo_url(pkg, forgejo_host)
+        if fj_repo:
+            text, url = fetch_forgejo_releases(forgejo_host, fj_repo, old_ver, new_ver)
+            if text:
+                enriched["changelog_text"], enriched["changelog_url"] = text, url
+                return enriched
+
+    gl_repo = extract_repo_url(pkg, "gitlab.com")
+    if gl_repo:
+        text, url = fetch_gitlab_releases(gl_repo, old_ver, new_ver)
+        if text:
+            enriched["changelog_text"], enriched["changelog_url"] = text, url
+            return enriched
+
+    if isinstance(pkg.get("changelog"), str):
+        text, url = fetch_changelog_url(pkg["changelog"], old_ver, new_ver)
+        enriched["changelog_text"], enriched["changelog_url"] = text, url
+        return enriched
+
+    enriched["changelog_url"] = pkg.get("homepage") or pkg.get("src_homepage")
+    return enriched
+
+
+def format_package_updates_markdown(changed_packages: list[dict], collapsible: bool = True) -> str:
+    if not changed_packages:
+        return ""
+    lines = [
+        "**Package Updates:**",
+        "",
+        "| Package | Current | New | Changelog |",
+        "| --- | --- | --- | --- |",
+    ]
+    for pkg in changed_packages:
+        old_ver = f"`{pkg['old_version']}`" if pkg.get("old_version") else "—"
+        new_ver = f"`{pkg['new_version']}`" if pkg.get("new_version") else "—"
+        url = pkg.get("changelog_url")
+        link = f"[Release notes]({url})" if url else "—"
+        lines.append(f"| `{pkg['name']}` | {old_ver} | {new_ver} | {link} |")
+
+    for pkg in changed_packages:
+        text = pkg.get("changelog_text")
+        if not text:
+            continue
+        title = f"Upstream changelog: {pkg['name']} ({pkg.get('old_version') or '?'} → {pkg.get('new_version') or '?'})"
+        if collapsible:
+            lines.extend(["", f"<details><summary>{title}</summary>", "", text, "", "</details>"])
+        else:
+            lines.extend(["", f"### {title}", "", text])
+    return "\n".join(lines)
+
+
+def inspect_nixpkgs_updates(base_rev: str) -> dict:
+    changed_files = get_changed_files(base_rev)
+    if "flake.nix" not in changed_files and "flake.lock" not in changed_files:
+        return {
+            "is_pin_only": False,
+            "changed_inputs": [],
+            "changed_packages": [],
+            "unchanged_packages": [],
+            "eval_ok": False,
+        }
+
+    changed_inputs = get_changed_flake_inputs(base_rev)
+    pin_only = is_nixpkgs_pin_only(changed_files, changed_inputs)
+    if not any(name.startswith(("nixpkgs-", "unstable-")) for name in changed_inputs):
+        return {
+            "is_pin_only": False,
+            "changed_inputs": changed_inputs,
+            "changed_packages": [],
+            "unchanged_packages": [],
+            "eval_ok": False,
+        }
+
+    head_info = eval_package_info(REPO_ROOT)
+    base_info = eval_base_package_info(base_rev)
+    if not head_info or not base_info:
+        return {
+            "is_pin_only": pin_only,
+            "changed_inputs": changed_inputs,
+            "changed_packages": [],
+            "unchanged_packages": [],
+            "eval_ok": False,
+        }
+
+    changed_packages = diff_package_info(base_info, head_info)
+    unchanged_packages: list[tuple[str, str]] = []
+    if not changed_packages:
+        for inp in changed_inputs:
+            for pkg_name in packages_for_input(inp, head_info):
+                ver = (head_info.get(pkg_name) or {}).get("version") or "unknown"
+                unchanged_packages.append((pkg_name, ver))
+
+    enriched = [fetch_package_changelog(pkg) for pkg in changed_packages]
+    return {
+        "is_pin_only": pin_only,
+        "changed_inputs": changed_inputs,
+        "changed_packages": enriched,
+        "unchanged_packages": unchanged_packages,
+        "eval_ok": True,
+    }
+
+
 def run_review_agent(
     ollama_url: str,
     model: str,
     title: str,
     body: str,
     base_ref: str,
+    package_updates_prompt: str = "",
 ) -> dict:
     diff = truncate(run_git(["diff", f"origin/{base_ref}...HEAD"]), MAX_INITIAL_DIFF)
-    user_prompt = (
-        f"PR Title: {title}\n\n"
-        f"NixOS System Build: PASSED (`nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link`)\n\n"
-        f"Renovate PR Body:\n{body or '(empty)'}\n\n"
-        f"Git Diff (`origin/{base_ref}...HEAD`):\n```diff\n{diff}\n```"
+    parts = [
+        f"PR Title: {title}",
+        "NixOS System Build: PASSED (`nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link`)",
+    ]
+    if package_updates_prompt:
+        parts.append(package_updates_prompt)
+    parts.extend(
+        [
+            f"Renovate PR Body:\n{body or '(empty)'}",
+            f"Git Diff (`origin/{base_ref}...HEAD`):\n```diff\n{diff}\n```",
+        ]
     )
+    user_prompt = "\n\n".join(parts)
     messages: list[dict] = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_prompt},
@@ -437,7 +930,7 @@ def submit_review(
         raise RuntimeError(f"Forgejo review API failed (HTTP {exc.code}): {detail}") from exc
 
 
-def format_review_body(review: dict) -> str:
+def format_review_body(review: dict, package_updates_md: str = "") -> str:
     lines = [
         f"**Risk:** `{review['risk']}` | **Mergeable:** `{review['mergeable']}`",
         "",
@@ -446,15 +939,45 @@ def format_review_body(review: dict) -> str:
     if review["concerns"]:
         lines.extend(["", "**Concerns:**"])
         lines.extend(f"- {item}" for item in review["concerns"])
+    if package_updates_md:
+        lines.extend(["", package_updates_md])
     if review["mergeable"] and review["risk"] == "high":
         lines.extend(["", "_High-risk update: manual review and approval required._"])
     return "\n".join(lines)
 
 
+def format_unchanged_approval_body(changed_inputs: list[str], unchanged_packages: list[tuple[str, str]]) -> str:
+    inputs_str = ", ".join(f"`{name}`" for name in changed_inputs)
+    if unchanged_packages:
+        pkgs_str = ", ".join(f"`{name}` (`{ver}`)" for name, ver in unchanged_packages)
+        summary = (
+            f"NixOS system build passed and pinned package version did not change "
+            f"({inputs_str}: {pkgs_str}). Skipping AI review."
+        )
+    else:
+        summary = (
+            f"NixOS system build passed and no pinned package version changed "
+            f"({inputs_str}). Skipping AI review."
+        )
+    return "\n".join(["**Risk:** `low` | **Mergeable:** `true`", "", summary])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-failed", metavar="LOG_FILE")
+    parser.add_argument("--dry-run-inspect", metavar="BASE_REV")
     args = parser.parse_args()
+
+    if args.dry_run_inspect:
+        result = inspect_nixpkgs_updates(args.dry_run_inspect)
+        print(json.dumps(result, indent=2))
+        if result["is_pin_only"] and result["eval_ok"] and not result["changed_packages"]:
+            print("\n--- AUTO-APPROVE BODY ---\n")
+            print(format_unchanged_approval_body(result["changed_inputs"], result["unchanged_packages"]))
+        elif result["changed_packages"]:
+            print("\n--- PACKAGE UPDATES MARKDOWN ---\n")
+            print(format_package_updates_markdown(result["changed_packages"], collapsible=True))
+        return
 
     api_url = os.environ.get("FORGEJO_API_URL", "https://git.steenblik.ch/api/v1")
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -478,7 +1001,32 @@ def main() -> None:
     pr_body = os.environ.get("PR_BODY", "")
     base_ref = os.environ.get("PR_BASE_REF", "master")
 
-    review = run_review_agent(ollama_url, model, title, pr_body, base_ref)
+    inspection = inspect_nixpkgs_updates(f"origin/{base_ref}")
+    if inspection["is_pin_only"] and inspection["eval_ok"] and not inspection["changed_packages"]:
+        body = format_unchanged_approval_body(
+            inspection["changed_inputs"],
+            inspection["unchanged_packages"],
+        )
+        submit_review(api_url, repo, pr_number, token, "APPROVED", body, head_sha)
+        return
+
+    package_updates_prompt = format_package_updates_markdown(
+        inspection["changed_packages"],
+        collapsible=False,
+    )
+    package_updates_comment = format_package_updates_markdown(
+        inspection["changed_packages"],
+        collapsible=True,
+    )
+
+    review = run_review_agent(
+        ollama_url,
+        model,
+        title,
+        pr_body,
+        base_ref,
+        package_updates_prompt=package_updates_prompt,
+    )
     print(json.dumps(review, indent=2))
 
     if not review["mergeable"]:
@@ -488,7 +1036,15 @@ def main() -> None:
     else:
         event = "APPROVED"
 
-    submit_review(api_url, repo, pr_number, token, event, format_review_body(review), head_sha)
+    submit_review(
+        api_url,
+        repo,
+        pr_number,
+        token,
+        event,
+        format_review_body(review, package_updates_comment),
+        head_sha,
+    )
 
 
 if __name__ == "__main__":
