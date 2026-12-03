@@ -72,8 +72,8 @@ in
       unitConfig.StartLimitIntervalSec = 0;
       environment = {
         THREADFIN_URL = "ws://127.0.0.1:${toString port}/data/";
-        GUIDE_MAPPING = toString ./guide-mapping.json;
-        PLAYLIST_FILE = toString ./channels.m3u;
+        GUIDE_MAPPING = "${./guide-mapping.json}";
+        PLAYLIST_FILE = "${./channels.m3u}";
       };
       serviceConfig = {
         Type = "oneshot";
