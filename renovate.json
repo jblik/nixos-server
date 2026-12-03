@@ -8,7 +8,7 @@
   "assignees": [
     "jblik"
   ],
-  "branchPrefix": "feature/renovate-",
+  "branchPrefix": "renovate/",
   "semanticCommits": "enabled",
   "groupName": null,
   "prConcurrentLimit": 0,
