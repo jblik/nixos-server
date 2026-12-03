@@ -19,6 +19,7 @@ MAX_TOOL_OUTPUT = 16_000
 MAX_FETCH_BYTES = 32_000
 MAX_INITIAL_DIFF = 24_000
 MAX_CHANGELOG_CHARS = 6_000
+PATCH_ID_RE = re.compile(r"<!--\s*review-patch-id:([0-9a-f]{40})\s*-->")
 
 INPUT_TO_PACKAGES: dict[str, list[str]] = {
     "alertmanager": ["prometheus-alertmanager"],
@@ -975,7 +976,75 @@ def fetch_pr_discussion(api_url: str, repo: str, pr_number: str, token: str) -> 
         "bot_login": bot_login,
         "has_human_feedback": has_human_feedback,
         "markdown": markdown,
+        "comments": comments,
+        "reviews": reviews,
     }
+
+
+def compute_diff_patch_id(base_rev: str) -> str | None:
+    diff = subprocess.run(
+        ["git", "diff", f"{base_rev}...HEAD"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        check=False,
+    )
+    if diff.returncode != 0 or not diff.stdout:
+        return None
+    patch = subprocess.run(
+        ["git", "patch-id", "--stable"],
+        cwd=REPO_ROOT,
+        input=diff.stdout,
+        capture_output=True,
+        check=False,
+    )
+    if patch.returncode != 0:
+        return None
+    first = patch.stdout.decode("utf-8", errors="replace").strip().split()
+    return first[0] if first and re.fullmatch(r"[0-9a-f]{40}", first[0]) else None
+
+
+def append_patch_id_marker(body: str, patch_id: str | None) -> str:
+    if not patch_id:
+        return body
+    return f"{body}\n\n<!-- review-patch-id:{patch_id} -->"
+
+
+def find_matching_bot_review(
+    reviews: list[dict],
+    comments: list[dict],
+    bot_login: str | None,
+    patch_id: str | None,
+) -> dict | None:
+    if not bot_login or not patch_id:
+        return None
+
+    bot_lower = bot_login.lower()
+    bot_logins = {"renovate", bot_lower}
+
+    bot_reviews = [
+        r for r in reviews
+        if str((r.get("user") or {}).get("login") or "").lower() == bot_lower
+    ]
+    if not bot_reviews:
+        return None
+
+    bot_reviews.sort(key=lambda r: (str(r.get("submitted_at") or ""), int(r.get("id") or 0)))
+    latest = bot_reviews[-1]
+    match = PATCH_ID_RE.search(str(latest.get("body") or ""))
+    if not match or match.group(1) != patch_id:
+        return None
+
+    cutoff = str(latest.get("submitted_at") or "")
+    for comment in comments:
+        author = str((comment.get("user") or {}).get("login") or "").lower()
+        if author not in bot_logins and str(comment.get("created_at") or "") > cutoff:
+            return None
+    for review in reviews:
+        author = str((review.get("user") or {}).get("login") or "").lower()
+        if author not in bot_logins and str(review.get("submitted_at") or "") > cutoff:
+            return None
+
+    return latest
 
 
 def run_review_agent(
@@ -1147,6 +1216,27 @@ def main() -> None:
     base_ref = os.environ.get("PR_BASE_REF", "master")
 
     discussion = fetch_pr_discussion(api_url, repo, pr_number, token)
+    patch_id = compute_diff_patch_id(f"origin/{base_ref}")
+    prior_review = find_matching_bot_review(
+        discussion["reviews"],
+        discussion["comments"],
+        discussion["bot_login"],
+        patch_id,
+    )
+    if prior_review is not None:
+        prior_state = str(prior_review.get("state") or "").upper()
+        prior_commit = str(prior_review.get("commit_id") or "")
+        prior_stale = bool(prior_review.get("stale") or prior_review.get("dismissed"))
+        if prior_state == "APPROVED" and (prior_stale or (head_sha and prior_commit != head_sha)):
+            body = append_patch_id_marker(
+                "NixOS system build passed and the PR diff is unchanged after rebase — carrying over previous approval.",
+                patch_id,
+            )
+            submit_review(api_url, repo, pr_number, token, "APPROVED", body, head_sha)
+        else:
+            print(f"[review] diff unchanged (patch-id {patch_id}); skipping AI review.", flush=True)
+        return
+
     inspection = inspect_nixpkgs_updates(f"origin/{base_ref}")
     if (
         inspection["is_pin_only"]
@@ -1154,9 +1244,12 @@ def main() -> None:
         and not inspection["changed_packages"]
         and not discussion["has_human_feedback"]
     ):
-        body = format_unchanged_approval_body(
-            inspection["changed_inputs"],
-            inspection["unchanged_packages"],
+        body = append_patch_id_marker(
+            format_unchanged_approval_body(
+                inspection["changed_inputs"],
+                inspection["unchanged_packages"],
+            ),
+            patch_id,
         )
         submit_review(api_url, repo, pr_number, token, "APPROVED", body, head_sha)
         return
@@ -1194,7 +1287,7 @@ def main() -> None:
         pr_number,
         token,
         event,
-        format_review_body(review, package_updates_comment),
+        append_patch_id_marker(format_review_body(review, package_updates_comment), patch_id),
         head_sha,
     )
 
