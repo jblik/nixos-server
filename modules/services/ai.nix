@@ -31,6 +31,11 @@ in
       };
     };
 
+    systemd.services.ollama = {
+      after = [ "nvidia-persistenced.service" ];
+      wants = [ "nvidia-persistenced.service" ];
+    };
+
     services.open-webui = {
       enable = true;
       host = "127.0.0.1";
