@@ -22,7 +22,7 @@ def reconcile(args, state):
     profile.read(args.profile)
     session = requests.Session()
     session.trust_env = False
-    api_key = profile["Preferences"][r"WebUI\APIKey"]
+    api_key = profile["WebUI"]["APIKey"]
     session.headers["Authorization"] = f"Bearer {api_key}"
     url = args.url + "/api/v2/torrents/"
     stopped = set(json.loads(state.read_text())) if state.exists() else set()

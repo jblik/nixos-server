@@ -35,7 +35,7 @@ def configure_downloads(sportarr, base, credentials):
     profile = configparser.ConfigParser(interpolation=None)
     with (credentials / "qbittorrent.conf").open() as source:
         profile.read_file(source)
-    qbit_key = profile["Preferences"][r"WebUI\APIKey"]
+    qbit_key = profile["WebUI"]["APIKey"]
     qbit = session({"Authorization": f"Bearer {qbit_key}"})
     qbit_url = os.environ["QBITTORRENT_URL"] + "/api/v2/torrents"
     categories = request(qbit, "GET", qbit_url + "/categories").json()

@@ -13,7 +13,7 @@ def main():
     profile.read(os.environ["QBITTORRENT_PROFILE"])
     session = requests.Session()
     session.trust_env = False
-    api_key = profile["Preferences"][r"WebUI\APIKey"]
+    api_key = profile["WebUI"]["APIKey"]
     session.headers["Authorization"] = f"Bearer {api_key}"
     response = session.get(
         os.environ["QBITTORRENT_URL"] + "/api/v2/sync/maindata",

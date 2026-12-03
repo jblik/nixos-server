@@ -102,10 +102,10 @@ in
       after = [ "qbittorrent-vpn.service" ];
       partOf = [ "qbittorrent-vpn.service" ];
       preStart = ''
-        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\Address' 127.0.0.1
+        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} WebUI Address 127.0.0.1
         # The socket proxy connects over loopback; localhost must still require authentication.
-        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\LocalHostAuth' true
-        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} Preferences 'WebUI\AuthSubnetWhitelistEnabled' false
+        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} WebUI LocalHostAuth true
+        ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} WebUI AuthSubnetWhitelistEnabled false
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\Interface' ${interface}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\InterfaceName' ${interface}
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} BitTorrent 'Session\InterfaceAddress' ""
@@ -113,10 +113,10 @@ in
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} AutoRun enabled true
         ${pkgs.crudini}/bin/crudini --set ${lib.escapeShellArg profile} AutoRun program ${lib.escapeShellArg completed}
         chmod 600 ${lib.escapeShellArg profile}
-        apiKey=$(${pkgs.crudini}/bin/crudini --get ${lib.escapeShellArg profile} Preferences 'WebUI\APIKey' || true)
+        apiKey=$(${pkgs.crudini}/bin/crudini --get ${lib.escapeShellArg profile} WebUI APIKey || true)
         if [ -z "$apiKey" ]; then
           apiKey="qbt_$(${pkgs.openssl}/bin/openssl rand -hex 14)"
-          printf '[Preferences]\nWebUI\\APIKey=%s\n' "$apiKey" | ${pkgs.crudini}/bin/crudini --merge ${lib.escapeShellArg profile}
+          printf '[WebUI]\nAPIKey=%s\n' "$apiKey" | ${pkgs.crudini}/bin/crudini --merge ${lib.escapeShellArg profile}
         fi
       '';
       serviceConfig = {
