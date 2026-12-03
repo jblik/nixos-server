@@ -130,7 +130,8 @@ Review the PR title, Renovate release notes, and git diff. Use the provided read
 Assess:
 1. Breaking changes, removed/renamed NixOS options, database migrations, or service config incompatibilities.
 2. Security or supply-chain anomalies (unexpected source URLs, suspicious changes).
-3. Whether the update is safe to merge (`mergeable`) and its risk level:
+3. Existing PR discussion (comments, reviews, and inline review threads): respect any unresolved human concerns or requested changes; do not mark `mergeable: true` if a human flagged an unresolved issue.
+4. Whether the update is safe to merge (`mergeable`) and its risk level:
    - "low": routine patch/minor update or hash/lockfile bump with no breaking changes.
    - "medium": notable minor/feature update or flake bump with minor config/behavior notes, still safe to merge.
    - "high": major version bump, breaking changes, migration steps, or high-impact core service changes needing manual human review.
@@ -836,6 +837,147 @@ def inspect_nixpkgs_updates(base_rev: str) -> dict:
     }
 
 
+def forgejo_get_json(api_url: str, path: str, token: str) -> object | None:
+    url = f"{api_url.rstrip('/')}/{path.lstrip('/')}"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"token {token}",
+            "Accept": "application/json",
+            "User-Agent": "nixos-server-pr-reviewer",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read(512_000).decode("utf-8", errors="replace"))
+    except Exception as exc:
+        print(f"[warn] Forgejo GET {path} failed: {exc}", file=sys.stderr)
+        return None
+
+
+def format_pr_discussion(
+    comments: list[dict],
+    reviews: list[dict],
+    review_comments_by_id: dict[int, list[dict]],
+    bot_login: str | None = None,
+) -> tuple[str, bool]:
+    bot_logins = {"renovate"}
+    if bot_login:
+        bot_logins.add(bot_login.lower())
+
+    entries: list[tuple[str, str]] = []
+    has_human_feedback = False
+
+    for comment in comments:
+        author = str((comment.get("user") or {}).get("login") or "unknown")
+        body = str(comment.get("body") or "").strip()
+        if not body:
+            continue
+        created_at = str(comment.get("created_at") or "")
+        is_human = author.lower() not in bot_logins
+        if is_human:
+            has_human_feedback = True
+        role = "human" if is_human else "bot"
+        entries.append(
+            (
+                created_at,
+                f"- **[PR comment]** by `{author}` ({role}, {created_at}):\n  {truncate(body, 2000).replace(chr(10), chr(10) + '  ')}",
+            )
+        )
+
+    for review in reviews:
+        review_id = review.get("id")
+        author = str((review.get("user") or {}).get("login") or "unknown")
+        state = str(review.get("state") or "COMMENTED")
+        body = str(review.get("body") or "").strip()
+        dismissed = bool(review.get("dismissed"))
+        stale = bool(review.get("stale"))
+        submitted_at = str(review.get("submitted_at") or "")
+        commit_id = str(review.get("commit_id") or "")[:7]
+        inline_comments = review_comments_by_id.get(review_id, []) if isinstance(review_id, int) else []
+
+        if not body and not inline_comments and state in ("COMMENTED", "COMMENT", "PENDING"):
+            continue
+
+        is_human = author.lower() not in bot_logins
+        unresolved_inline = any(not c.get("resolver") for c in inline_comments)
+        if is_human and (not dismissed or unresolved_inline):
+            has_human_feedback = True
+
+        flags = [f"state={state}"]
+        if dismissed:
+            flags.append("dismissed")
+        if stale:
+            flags.append("stale")
+        if commit_id:
+            flags.append(f"commit={commit_id}")
+        role = "human" if is_human else "bot"
+        header = f"- **[PR review]** by `{author}` ({role}, {', '.join(flags)}, {submitted_at}):"
+        lines = [header]
+        if body:
+            lines.append("  " + truncate(body, 2000).replace("\n", "\n  "))
+        for ic in inline_comments:
+            ic_author = str((ic.get("user") or {}).get("login") or author)
+            ic_path = str(ic.get("path") or "")
+            ic_line = ic.get("line") or ic.get("new_position") or ic.get("old_line") or ""
+            loc = f"{ic_path}:{ic_line}" if ic_line else ic_path
+            resolver = (ic.get("resolver") or {}).get("login") if isinstance(ic.get("resolver"), dict) else None
+            status = f"resolved by {resolver}" if resolver else ("resolved" if ic.get("resolver") else "unresolved")
+            ic_body = str(ic.get("body") or "").strip()
+            lines.append(
+                f"  - **[inline review comment]** `{loc}` by `{ic_author}` ({status}): "
+                f"{truncate(ic_body, 1000).replace(chr(10), ' ')}"
+            )
+        entries.append((submitted_at, "\n".join(lines)))
+
+    if not entries:
+        return "", False
+
+    entries.sort(key=lambda item: item[0])
+    rendered = "Existing PR Discussion (comments, reviews, and inline threads):\n" + "\n".join(
+        text for _, text in entries
+    )
+    return truncate(rendered, 12_000), has_human_feedback
+
+
+def fetch_pr_discussion(api_url: str, repo: str, pr_number: str, token: str) -> dict:
+    me = forgejo_get_json(api_url, "user", token)
+    bot_login = str(me.get("login")) if isinstance(me, dict) and me.get("login") else None
+
+    raw_comments = forgejo_get_json(api_url, f"repos/{repo}/issues/{pr_number}/comments", token)
+    comments = raw_comments if isinstance(raw_comments, list) else []
+
+    raw_reviews = forgejo_get_json(api_url, f"repos/{repo}/pulls/{pr_number}/reviews", token)
+    reviews = raw_reviews if isinstance(raw_reviews, list) else []
+
+    review_comments_by_id: dict[int, list[dict]] = {}
+    for review in reviews:
+        review_id = review.get("id")
+        if not isinstance(review_id, int):
+            continue
+        if review.get("comments_count", 1) == 0:
+            continue
+        raw_rc = forgejo_get_json(
+            api_url,
+            f"repos/{repo}/pulls/{pr_number}/reviews/{review_id}/comments",
+            token,
+        )
+        if isinstance(raw_rc, list) and raw_rc:
+            review_comments_by_id[review_id] = raw_rc
+
+    markdown, has_human_feedback = format_pr_discussion(
+        comments,
+        reviews,
+        review_comments_by_id,
+        bot_login=bot_login,
+    )
+    return {
+        "bot_login": bot_login,
+        "has_human_feedback": has_human_feedback,
+        "markdown": markdown,
+    }
+
+
 def run_review_agent(
     ollama_url: str,
     model: str,
@@ -843,6 +985,7 @@ def run_review_agent(
     body: str,
     base_ref: str,
     package_updates_prompt: str = "",
+    pr_discussion_prompt: str = "",
 ) -> dict:
     diff = truncate(run_git(["diff", f"origin/{base_ref}...HEAD"]), MAX_INITIAL_DIFF)
     parts = [
@@ -851,6 +994,8 @@ def run_review_agent(
     ]
     if package_updates_prompt:
         parts.append(package_updates_prompt)
+    if pr_discussion_prompt:
+        parts.append(pr_discussion_prompt)
     parts.extend(
         [
             f"Renovate PR Body:\n{body or '(empty)'}",
@@ -1001,8 +1146,14 @@ def main() -> None:
     pr_body = os.environ.get("PR_BODY", "")
     base_ref = os.environ.get("PR_BASE_REF", "master")
 
+    discussion = fetch_pr_discussion(api_url, repo, pr_number, token)
     inspection = inspect_nixpkgs_updates(f"origin/{base_ref}")
-    if inspection["is_pin_only"] and inspection["eval_ok"] and not inspection["changed_packages"]:
+    if (
+        inspection["is_pin_only"]
+        and inspection["eval_ok"]
+        and not inspection["changed_packages"]
+        and not discussion["has_human_feedback"]
+    ):
         body = format_unchanged_approval_body(
             inspection["changed_inputs"],
             inspection["unchanged_packages"],
@@ -1026,6 +1177,7 @@ def main() -> None:
         pr_body,
         base_ref,
         package_updates_prompt=package_updates_prompt,
+        pr_discussion_prompt=discussion["markdown"],
     )
     print(json.dumps(review, indent=2))
 
