@@ -61,6 +61,11 @@ let
     sensor = "cpu-average";
   };
 
+  cpuEma = {
+    device = "Custom Sensors";
+    sensor = "cpu-ema";
+  };
+
   mix = uid: name: members: {
     inherit uid name;
     p_type = "Mix";
@@ -300,12 +305,14 @@ let
   coolSources = lib.mapAttrsToList (
     key: part:
     (if part.kind == "Cpu" then smoothed else lib.id) (
-      graph "cool-${key}" "Keep cool: ${part.name}" (source part) {
-        "0" = 0;
-        "${toString (warm.${part.kind} - 1)}" = 0;
-        "${toString warm.${part.kind}}" = 100;
-        "100" = 100;
-      }
+      graph "cool-${key}" "Keep cool: ${part.name}"
+        (if part.kind == "Cpu" then cpuEma else source part)
+        {
+          "0" = 0;
+          "${toString (warm.${part.kind} - 1)}" = 0;
+          "${toString warm.${part.kind}}" = 100;
+          "100" = 100;
+        }
     )
   ) sensors;
 
@@ -331,6 +338,17 @@ let
         mix_function = "Avg";
         # A day's light-load history puts the 20-second average below 65 °C at p99.
         time_window_seconds = 20;
+        sources = [
+          {
+            temp_source = source sensors.cpu;
+            weight = 1;
+          }
+        ];
+      }
+      {
+        id = "cpu-ema";
+        cs_type = "ExponentialMovingAvg";
+        time_window_seconds = 8;
         sources = [
           {
             temp_source = source sensors.cpu;
@@ -365,12 +383,11 @@ let
       {
         uid = "smooth";
         name = "Smooth";
-        f_type = "ExponentialMovingAvg";
+        f_type = "Identity";
         duty_minimum = 2;
         duty_maximum = 100;
         step_size_min_decreasing = 0;
         step_size_max_decreasing = 0;
-        sample_window = 8;
         threshold_hopping = true;
         bypass_min_at_extremes = true;
       }
