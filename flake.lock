@@ -454,6 +454,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-sendspin": {
+      "locked": {
+        "lastModified": 1792116957,
+        "narHash": "sha256-EjZqHKObBfIOeHZnMRVV87HB3pPq/WBkmRJWyFxmZu8=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
+        "type": "github"
+      }
+    },
     "nixpkgs-sonarr": {
       "locked": {
         "lastModified": 1796208495,
@@ -548,13 +564,13 @@
         "nixpkgs-radarr": "nixpkgs-radarr",
         "nixpkgs-redis": "nixpkgs-redis",
         "nixpkgs-sabnzbd": "nixpkgs-sabnzbd",
+        "nixpkgs-sendspin": "nixpkgs-sendspin",
         "nixpkgs-sonarr": "nixpkgs-sonarr",
         "nixpkgs-speedtest": "nixpkgs-speedtest",
         "nixpkgs-tailscale": "nixpkgs-tailscale",
         "nixpkgs-tdarr": "nixpkgs-tdarr",
         "server-dashboard": "server-dashboard",
-        "sops-nix": "sops-nix",
-        "unstable-sendspin": "unstable-sendspin"
+        "sops-nix": "sops-nix"
       }
     },
     "server-dashboard": {
@@ -597,22 +613,6 @@
         "owner": "Mic92",
         "repo": "sops-nix",
         "rev": "3ff784e2712f4eb94d8f4525710008c73e050f2d",
-        "type": "github"
-      }
-    },
-    "unstable-sendspin": {
-      "locked": {
-        "lastModified": 1792116957,
-        "narHash": "sha256-EjZqHKObBfIOeHZnMRVV87HB3pPq/WBkmRJWyFxmZu8=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
         "type": "github"
       }
     }

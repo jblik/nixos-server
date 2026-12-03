@@ -5,17 +5,24 @@
     nixpkgs.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
 
     nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-bazarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-cloudflare-dyndns.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-coolercontrol.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-flaresolverr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-forgejo.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-forgejo-runner.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-grafana.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-home-assistant.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-immich.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-matter-server.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-microbin.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-music-assistant.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-nginx.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-node-exporter.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-ollama.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-open-webui.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-paperless.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-plex.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-postgresql.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-prometheus.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-prowlarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
@@ -23,19 +30,11 @@
     nixpkgs-radarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-redis.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-sabnzbd.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixos-26.11
     nixpkgs-sonarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-speedtest.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-tailscale.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-tdarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-
-    nixpkgs-bazarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    nixpkgs-home-assistant.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    nixpkgs-immich.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    nixpkgs-music-assistant.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    nixpkgs-ollama.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    nixpkgs-paperless.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    nixpkgs-plex.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
-    unstable-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixpkgs-unstable # wait
 
     server-dashboard = {
       url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git?ref=master&rev=54d5ce7eff596de78d7a15fa485c906bb6974c6d";
