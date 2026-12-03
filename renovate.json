@@ -3,7 +3,7 @@
   "enabledManagers": [
     "custom.regex"
   ],
-  "automerge": false,
+  "automerge": true,
   "dependencyDashboard": true,
   "assignees": [
     "jblik"
@@ -166,6 +166,51 @@
         "ghcr.io/catthehacker/ubuntu"
       ],
       "versioning": "regex:^act-(?<major>\\d+)\\.(?<minor>\\d+)$"
+    },
+    {
+      "matchDepNames": [
+        "server-dashboard",
+        "habit-tracker-api"
+      ],
+      "automerge": true,
+      "automergeType": "branch",
+      "ignoreTests": true
+    },
+    {
+      "matchDepNames": [
+        "docker.io/stevezzau/media_preview_generator"
+      ],
+      "sourceUrl": "https://github.com/stevezzau/media_preview_generator"
+    },
+    {
+      "matchDepNames": [
+        "docker.io/fyb3roptik/threadfin"
+      ],
+      "sourceUrl": "https://github.com/fyb3roptik/Threadfin"
+    },
+    {
+      "matchDepNames": [
+        "sportarr/sportarr"
+      ],
+      "sourceUrl": "https://github.com/Sportarr/Sportarr"
+    },
+    {
+      "matchDepNames": [
+        "lakker/pulsarr"
+      ],
+      "sourceUrl": "https://github.com/jamcalli/Pulsarr"
+    },
+    {
+      "matchDepNames": [
+        "ghcr.io/cleanuparr/cleanuparr"
+      ],
+      "sourceUrl": "https://github.com/Cleanuparr/Cleanuparr"
+    },
+    {
+      "matchDepNames": [
+        "ghcr.io/maintainerr/maintainerr"
+      ],
+      "sourceUrl": "https://github.com/Maintainerr/Maintainerr"
     }
   ],
   "customManagers": [
