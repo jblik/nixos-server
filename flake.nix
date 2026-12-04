@@ -34,7 +34,7 @@
     nixpkgs-sonarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-speedtest.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-tailscale.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-tdarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-tdarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
 
     server-dashboard = {
       url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git?ref=master&rev=54d5ce7eff596de78d7a15fa485c906bb6974c6d";
