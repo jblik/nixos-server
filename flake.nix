@@ -26,7 +26,7 @@
     nixpkgs-postgresql.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-prometheus.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-prowlarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-qbittorrent.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-qbittorrent.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-radarr.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-redis.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-sabnzbd.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
