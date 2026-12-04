@@ -87,6 +87,10 @@ in
             matchHost = "git.steenblik.ch";
             allowInternal = true;
           }
+          {
+            matchHost = "127.0.0.1";
+            allowInternal = true;
+          }
         ];
         customEnvVariables = {
           GIT_SSH_COMMAND = toString ssh;
@@ -101,7 +105,11 @@ in
     };
 
     systemd.services.renovate = {
-      after = [ "forgejo.service" ];
+      after = [
+        "forgejo.service"
+        "renovate-nixpkgs-datasource.service"
+      ];
+      wants = [ "renovate-nixpkgs-datasource.service" ];
       unitConfig.ConditionPathExists = [
         config.sops.secrets.renovate-token.path
         config.sops.secrets.renovate-github-token.path
@@ -109,6 +117,40 @@ in
         config.sops.secrets.gitops-known-hosts.path
       ];
       serviceConfig.LoadCredential = credentials;
+    };
+
+    systemd.services.renovate-nixpkgs-datasource = {
+      description = "Renovate custom datasource for pinned nixpkgs inputs";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      environment = {
+        DATASOURCE_PORT = toString config.host.forgejo.renovateNixpkgsDatasourcePort;
+        DATASOURCE_CACHE_DIR = "/var/cache/renovate-nixpkgs-datasource/versions";
+        HOME = "/var/cache/renovate-nixpkgs-datasource";
+        XDG_CACHE_HOME = "/var/cache/renovate-nixpkgs-datasource/nix";
+        PYTHONUNBUFFERED = "1";
+      };
+      path = [
+        config.nix.package
+        pkgs.git
+      ];
+      serviceConfig = {
+        DynamicUser = true;
+        CacheDirectory = "renovate-nixpkgs-datasource";
+        ExecStart = "${lib.getExe pkgs.python3} ${./renovate-nixpkgs-datasource.py}";
+        Restart = "always";
+        RestartSec = 2;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        CapabilityBoundingSet = "";
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+      };
     };
 
     systemd.services.renovate-webhook = {

@@ -23,6 +23,18 @@
       "matchFileNames": [
         "flake.nix"
       ],
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "matchDepNames": [
+        "/^(?:nixpkgs|unstable)-/"
+      ],
+      "enabled": false
+    },
+    {
+      "matchFileNames": [
+        "flake.nix"
+      ],
       "pinDigests": true,
       "branchTopic": "{{depNameSanitized}}",
       "commitMessageTopic": "{{depName}}",
@@ -222,6 +234,18 @@
         "/^flake\\.nix$/"
       ],
       "matchStrings": [
+        "(?<depName>(?:nixpkgs|unstable)-[\\w-]+)(?:\\.url =| = \\{\\s+url =) \"github:NixOS/nixpkgs/(?<currentDigest>[a-f0-9]{40})\"; # renovate-ref=(?<currentValue>[\\w.-]+)"
+      ],
+      "packageNameTemplate": "{{{currentValue}}}/{{{depName}}}/{{{currentDigest}}}",
+      "datasourceTemplate": "custom.nixpkgs",
+      "versioningTemplate": "git"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/"
+      ],
+      "matchStrings": [
         "(?<depName>[\\w-]+)(?:\\.url =| = \\{\\s+url =) \"github:(?<packageName>[^\"\\s]+)/(?<currentDigest>[a-f0-9]{40})\"; # renovate-ref=(?<currentValue>[\\w.-]+)"
       ],
       "packageNameTemplate": "https://github.com/{{{packageName}}}",
@@ -368,6 +392,9 @@
       "transformTemplates": [
         "{\"releases\": [{\"version\": $string(revision)}]}"
       ]
+    },
+    "nixpkgs": {
+      "defaultRegistryUrlTemplate": "http://127.0.0.1:8090/nixpkgs/{{{packageName}}}"
     }
   }
 }

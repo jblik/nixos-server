@@ -210,6 +210,11 @@ in
         default = 8089;
         description = "Localhost port for the Forgejo-to-Renovate webhook listener.";
       };
+      renovateNixpkgsDatasourcePort = lib.mkOption {
+        type = lib.types.port;
+        default = 8090;
+        description = "Localhost port for the Renovate custom nixpkgs datasource. Also update renovate.json when changing it.";
+      };
     };
 
     immich.enable = lib.mkEnableOption "the Immich photo library (modules/services/immich.nix)";
