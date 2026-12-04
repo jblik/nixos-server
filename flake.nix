@@ -19,7 +19,7 @@
     nixpkgs-music-assistant.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-nginx.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-node-exporter.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-ollama.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
+    nixpkgs-ollama.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-open-webui.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-paperless.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
     nixpkgs-plex.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7"; # renovate-ref=nixos-26.11
