@@ -45,12 +45,12 @@ class NixpkgsDatasourceTest(unittest.TestCase):
             eval_fn=fake_eval,
         )
         result = ds.lookup("nixos-26.11", "nixpkgs-plex", OLD_SHA)
-        self.assertEqual(result["releases"], [{"version": "nixos-26.11", "newDigest": OLD_SHA}])
+        self.assertEqual(result["releases"], [{"version": "nixos-26.11", "digest": OLD_SHA}])
         self.assertEqual(len(eval_calls), 2)
 
         # Second lookup on a different input reuses the batched SHA cache.
         result2 = ds.lookup("nixos-26.11", "nixpkgs-radarr", OLD_SHA)
-        self.assertEqual(result2["releases"], [{"version": "nixos-26.11", "newDigest": OLD_SHA}])
+        self.assertEqual(result2["releases"], [{"version": "nixos-26.11", "digest": OLD_SHA}])
         self.assertEqual(len(eval_calls), 2)
 
     def test_updates_when_version_changes(self):
@@ -63,7 +63,7 @@ class NixpkgsDatasourceTest(unittest.TestCase):
             eval_fn=fake_eval,
         )
         result = ds.lookup("nixos-26.11", "nixpkgs-plex", OLD_SHA)
-        self.assertEqual(result["releases"], [{"version": "nixos-26.11", "newDigest": NEW_SHA}])
+        self.assertEqual(result["releases"], [{"version": "nixos-26.11", "digest": NEW_SHA}])
 
     def test_short_circuits_when_already_at_tip(self):
         eval_calls = []
@@ -72,7 +72,7 @@ class NixpkgsDatasourceTest(unittest.TestCase):
             eval_fn=lambda sha, suffixes: eval_calls.append(sha) or {},
         )
         result = ds.lookup("nixos-26.11", "nixpkgs-plex", OLD_SHA)
-        self.assertEqual(result["releases"], [{"version": "nixos-26.11", "newDigest": OLD_SHA}])
+        self.assertEqual(result["releases"], [{"version": "nixos-26.11", "digest": OLD_SHA}])
         self.assertEqual(eval_calls, [])
 
     def test_fails_open_on_missing_version_or_eval_error(self):
@@ -81,7 +81,7 @@ class NixpkgsDatasourceTest(unittest.TestCase):
             eval_fn=lambda sha, suffixes: {s: [None] for s in suffixes},
         )
         res_null = ds_null.lookup("nixos-26.11", "nixpkgs-plex", OLD_SHA)
-        self.assertEqual(res_null["releases"], [{"version": "nixos-26.11", "newDigest": NEW_SHA}])
+        self.assertEqual(res_null["releases"], [{"version": "nixos-26.11", "digest": NEW_SHA}])
 
         def failing_eval(sha, suffixes):
             raise RuntimeError("boom")
@@ -91,7 +91,7 @@ class NixpkgsDatasourceTest(unittest.TestCase):
             eval_fn=failing_eval,
         )
         res_err = ds_err.lookup("nixos-26.11", "nixpkgs-plex", OLD_SHA)
-        self.assertEqual(res_err["releases"], [{"version": "nixos-26.11", "newDigest": NEW_SHA}])
+        self.assertEqual(res_err["releases"], [{"version": "nixos-26.11", "digest": NEW_SHA}])
 
     def test_disk_cache_persists_across_instances(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -116,7 +116,7 @@ class NixpkgsDatasourceTest(unittest.TestCase):
                 eval_fn=fake_eval,
             )
             res = ds2.lookup("nixos-26.11", "nixpkgs-sonarr", OLD_SHA)
-            self.assertEqual(res["releases"], [{"version": "nixos-26.11", "newDigest": OLD_SHA}])
+            self.assertEqual(res["releases"], [{"version": "nixos-26.11", "digest": OLD_SHA}])
             self.assertEqual(len(eval_calls), 2)
 
 

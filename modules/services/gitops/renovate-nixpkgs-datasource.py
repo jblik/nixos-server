@@ -242,7 +242,7 @@ class NixpkgsDatasource:
         tip_sha = self.get_tip_sha(ref)
         if tip_sha == current_digest:
             return {
-                "releases": [{"version": ref, "newDigest": current_digest}],
+                "releases": [{"version": ref, "digest": current_digest}],
                 "sourceUrl": NIXPKGS_SOURCE_URL,
             }
 
@@ -278,7 +278,7 @@ class NixpkgsDatasource:
             )
 
         return {
-            "releases": [{"version": ref, "newDigest": selected_sha}],
+            "releases": [{"version": ref, "digest": selected_sha}],
             "sourceUrl": NIXPKGS_SOURCE_URL,
         }
 

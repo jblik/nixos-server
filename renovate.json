@@ -238,7 +238,7 @@
       ],
       "packageNameTemplate": "{{{currentValue}}}/{{{depName}}}/{{{currentDigest}}}",
       "datasourceTemplate": "custom.nixpkgs",
-      "versioningTemplate": "git"
+      "versioningTemplate": "exact"
     },
     {
       "customType": "regex",
