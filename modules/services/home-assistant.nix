@@ -280,6 +280,27 @@ in
             icon = "mdi:toilet";
           };
         };
+        input_datetime = {
+          rocky_last_cleaned_living_room = {
+            name = "Rocky last cleaned living room";
+            has_date = true;
+            has_time = true;
+          };
+          rocky_last_cleaned_bedroom = {
+            name = "Rocky last cleaned bedroom";
+            has_date = true;
+            has_time = true;
+          };
+          rocky_last_cleaned_bathroom = {
+            name = "Rocky last cleaned bathroom";
+            has_date = true;
+            has_time = true;
+          };
+        };
+        input_text.rocky_last_clean_mode = {
+          name = "Rocky last clean mode";
+          max = 32;
+        };
         "automation chromebook" = [
           {
             id = "chromebook_wake_when_room_is_bright";
@@ -445,24 +466,22 @@ in
         ];
         "automation rocky" = [
           {
-            id = "rocky_track_cleaned_rooms";
-            alias = "Rocky: track cleaned rooms";
+            id = "rocky_track_clean_mode";
+            alias = "Rocky: track clean mode";
             triggers = [
               {
                 trigger = "state";
-                entity_id = "sensor.rocky_current_room";
+                entity_id = "select.living_room_rocky_cleaning_mode";
                 to = [
-                  "Living room"
-                  "Bedroom"
-                  "Bathroom"
+                  "vacuum"
+                  "mop"
+                  "vac_and_mop"
                 ];
-                "for" = "00:02:00";
               }
               {
                 trigger = "state";
                 entity_id = "binary_sensor.rocky_cleaning";
                 to = "on";
-                "for" = "00:02:00";
               }
             ];
             conditions = [
@@ -473,23 +492,118 @@ in
               }
               {
                 condition = "template";
-                value_template = "{{ states('sensor.rocky_status') in ['cleaning', 'segment_cleaning', 'zoned_cleaning'] }}";
-              }
-              {
-                condition = "template";
-                value_template = "{{ states('sensor.rocky_current_room') in ['Living room', 'Bedroom', 'Bathroom'] }}";
-              }
-              {
-                condition = "template";
-                value_template = "{{ now() - states.sensor.rocky_current_room.last_changed >= timedelta(minutes=2) }}";
+                value_template = "{{ states('select.living_room_rocky_cleaning_mode') in ['vacuum', 'mop', 'vac_and_mop'] }}";
               }
             ];
             actions = [
               {
+                action = "input_text.set_value";
+                target.entity_id = "input_text.rocky_last_clean_mode";
+                data.value = "{{ states('select.living_room_rocky_cleaning_mode') }}";
+              }
+            ];
+          }
+          {
+            id = "rocky_track_cleaned_rooms";
+            alias = "Rocky: track cleaned rooms";
+            triggers = [
+              {
+                id = "room_changed";
+                trigger = "state";
+                entity_id = "sensor.rocky_current_room";
+                from = [
+                  "Living room"
+                  "Bedroom"
+                  "Bathroom"
+                ];
+              }
+              {
+                id = "run_finished";
+                trigger = "state";
+                entity_id = "sensor.rocky_status";
+                from = [
+                  "cleaning"
+                  "segment_cleaning"
+                  "zoned_cleaning"
+                ];
+                to = "returning_home";
+              }
+            ];
+            conditions = [
+              {
+                condition = "state";
+                entity_id = "sensor.rocky_vacuum_error";
+                state = "none";
+              }
+              {
+                condition = "template";
+                value_template = "{{ now() - states.binary_sensor.rocky_cleaning.last_changed >= timedelta(minutes=2) }}";
+              }
+              {
+                condition = "or";
+                conditions = [
+                  {
+                    condition = "and";
+                    conditions = [
+                      {
+                        condition = "trigger";
+                        id = "room_changed";
+                      }
+                      {
+                        condition = "state";
+                        entity_id = "binary_sensor.rocky_cleaning";
+                        state = "on";
+                      }
+                      {
+                        condition = "template";
+                        value_template = "{{ states('sensor.rocky_status') in ['cleaning', 'segment_cleaning', 'zoned_cleaning'] }}";
+                      }
+                      {
+                        condition = "template";
+                        value_template = "{{ trigger.to_state.state not in ['unknown', 'unavailable'] }}";
+                      }
+                      {
+                        condition = "template";
+                        value_template = "{{ now() - trigger.from_state.last_changed >= timedelta(minutes=2) }}";
+                      }
+                    ];
+                  }
+                  {
+                    condition = "and";
+                    conditions = [
+                      {
+                        condition = "trigger";
+                        id = "run_finished";
+                      }
+                      {
+                        condition = "template";
+                        value_template = "{{ states('sensor.rocky_current_room') in ['Living room', 'Bedroom', 'Bathroom'] }}";
+                      }
+                      {
+                        condition = "template";
+                        value_template = "{{ now() - states.sensor.rocky_current_room.last_changed >= timedelta(minutes=2) }}";
+                      }
+                      {
+                        condition = "template";
+                        value_template = "{{ state_attr('automation.lights_on_when_home', 'last_triggered') is none or now() - state_attr('automation.lights_on_when_home', 'last_triggered') >= timedelta(minutes=2) }}";
+                      }
+                    ];
+                  }
+                ];
+              }
+            ];
+            actions = [
+              {
+                variables = {
+                  completed_room = "{{ trigger.from_state.state if trigger.id == 'room_changed' else states('sensor.rocky_current_room') }}";
+                  clean_mode = "{{ states('select.living_room_rocky_cleaning_mode') if states('select.living_room_rocky_cleaning_mode') in ['vacuum', 'mop', 'vac_and_mop'] else states('input_text.rocky_last_clean_mode') }}";
+                };
+              }
+              {
                 "if" = [
                   {
                     condition = "template";
-                    value_template = "{{ states('select.living_room_rocky_cleaning_mode') in ['vacuum', 'vac_and_mop'] or (states('select.living_room_rocky_cleaning_mode') != 'mop' and state_attr('vacuum.rocky', 'fan_speed') != 'off') }}";
+                    value_template = "{{ clean_mode in ['vacuum', 'vac_and_mop'] }}";
                   }
                 ];
                 "then" = [
@@ -501,7 +615,7 @@ in
                         'Bedroom': 'input_boolean.rocky_vacuumed_bedroom',
                         'Bathroom': 'input_boolean.rocky_vacuumed_bathroom',
                       } %}
-                      {{ room_map[states('sensor.rocky_current_room')] }}
+                      {{ room_map[completed_room] }}
                     '';
                   }
                 ];
@@ -510,7 +624,7 @@ in
                 "if" = [
                   {
                     condition = "template";
-                    value_template = "{{ states('select.living_room_rocky_cleaning_mode') in ['mop', 'vac_and_mop'] or states('select.rocky_mop_intensity') not in ['off', 'unknown', 'unavailable'] }}";
+                    value_template = "{{ clean_mode in ['mop', 'vac_and_mop'] }}";
                   }
                 ];
                 "then" = [
@@ -522,10 +636,22 @@ in
                         'Bedroom': 'input_boolean.rocky_mopped_bedroom',
                         'Bathroom': 'input_boolean.rocky_mopped_bathroom',
                       } %}
-                      {{ room_map[states('sensor.rocky_current_room')] }}
+                      {{ room_map[completed_room] }}
                     '';
                   }
                 ];
+              }
+              {
+                action = "input_datetime.set_datetime";
+                target.entity_id = ''
+                  {% set room_map = {
+                    'Living room': 'input_datetime.rocky_last_cleaned_living_room',
+                    'Bedroom': 'input_datetime.rocky_last_cleaned_bedroom',
+                    'Bathroom': 'input_datetime.rocky_last_cleaned_bathroom',
+                  } %}
+                  {{ room_map[completed_room] }}
+                '';
+                data.datetime = "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}";
               }
             ];
           }
@@ -553,8 +679,8 @@ in
             ];
           }
           {
-            id = "rocky_72h_clean_reminder";
-            alias = "Rocky: 72h clean reminder";
+            id = "rocky_48h_clean_reminder";
+            alias = "Rocky: 48h clean reminder";
             triggers = [
               {
                 trigger = "time_pattern";
@@ -577,18 +703,57 @@ in
               }
               {
                 condition = "template";
-                value_template = "{{ states('sensor.rocky_last_clean_end') not in ['unknown', 'unavailable', ''] and now() - as_datetime(states('sensor.rocky_last_clean_end')) >= timedelta(hours=72) }}";
-              }
-              {
-                condition = "template";
                 value_template = "{{ is_state('person.jacob', 'home') or is_state('person.sophie', 'home') }}";
               }
               {
                 condition = "template";
                 value_template = "{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered >= timedelta(hours=24) }}";
               }
+              {
+                condition = "template";
+                value_template = ''
+                  {% set fallback = states('sensor.rocky_last_clean_end') %}
+                  {% set entities = [
+                    'input_datetime.rocky_last_cleaned_living_room',
+                    'input_datetime.rocky_last_cleaned_bedroom',
+                    'input_datetime.rocky_last_cleaned_bathroom',
+                  ] %}
+                  {% set ns = namespace(overdue=false) %}
+                  {% for entity in entities %}
+                    {% set val = states(entity) %}
+                    {% set ts = as_datetime(val, none) if val not in ['unknown', 'unavailable', ""] else as_datetime(fallback, none) %}
+                    {% if ts is not none and now() - as_local(ts) >= timedelta(hours=48) %}
+                      {% set ns.overdue = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.overdue }}
+                '';
+              }
             ];
             actions = [
+              {
+                variables = {
+                  overdue_rooms = ''
+                    {% set fallback = states('sensor.rocky_last_clean_end') %}
+                    {% set rooms = [
+                      ('Living room', 'input_datetime.rocky_last_cleaned_living_room'),
+                      ('Bedroom', 'input_datetime.rocky_last_cleaned_bedroom'),
+                      ('Bathroom', 'input_datetime.rocky_last_cleaned_bathroom'),
+                    ] %}
+                    {% set ns = namespace(names=[]) %}
+                    {% for name, entity in rooms %}
+                      {% set val = states(entity) %}
+                      {% set ts = as_datetime(val, none) if val not in ['unknown', 'unavailable', ""] else as_datetime(fallback, none) %}
+                      {% if ts is not none and now() - as_local(ts) >= timedelta(hours=48) %}
+                        {% set ns.names = ns.names + [name] %}
+                      {% endif %}
+                    {% endfor %}
+                    {{ ns.names }}
+                  '';
+                  target_label = "{{ 'the whole house' if overdue_rooms | length == 3 else ('the ' ~ overdue_rooms[0] if overdue_rooms | length == 1 else overdue_rooms | join(' and ')) }}";
+                  action_label = "{{ 'whole house' if overdue_rooms | length == 3 else overdue_rooms | join(' & ') }}";
+                };
+              }
               {
                 "if" = [
                   {
@@ -602,13 +767,13 @@ in
                     action = "notify.mobile_app_dumbo";
                     data = {
                       title = "rocky";
-                      message = "I havent cleaned in 3 days, can I clean now?";
+                      message = "I haven't cleaned {{ target_label }} in 2 days, can I clean now? Press and hold to send me.";
                       data = {
                         tag = "rocky_clean_reminder";
                         actions = [
                           {
-                            action = "ROCKY_CLEAN_HOUSE";
-                            title = "Clean the house";
+                            action = "ROCKY_CLEAN_OVERDUE";
+                            title = "Clean {{ action_label }}";
                           }
                         ];
                       };
@@ -629,13 +794,13 @@ in
                     action = "notify.mobile_app_not_connected";
                     data = {
                       title = "rocky";
-                      message = "I havent cleaned in 3 days, can I clean now?";
+                      message = "I haven't cleaned {{ target_label }} in 2 days, can I clean now? Press and hold to send me.";
                       data = {
                         tag = "rocky_clean_reminder";
                         actions = [
                           {
-                            action = "ROCKY_CLEAN_HOUSE";
-                            title = "Clean the house";
+                            action = "ROCKY_CLEAN_OVERDUE";
+                            title = "Clean {{ action_label }}";
                           }
                         ];
                       };
@@ -647,12 +812,12 @@ in
           }
           {
             id = "rocky_clean_from_notification";
-            alias = "Rocky: clean house from notification";
+            alias = "Rocky: clean overdue rooms from notification";
             triggers = [
               {
                 trigger = "event";
                 event_type = "mobile_app_notification_action";
-                event_data.action = "ROCKY_CLEAN_HOUSE";
+                event_data.action = "ROCKY_CLEAN_OVERDUE";
               }
             ];
             actions = [
@@ -673,8 +838,30 @@ in
                 continue_on_error = true;
               }
               {
+                variables.overdue_segments = ''
+                  {% set fallback = states('sensor.rocky_last_clean_end') %}
+                  {% set rooms = [
+                    (1, 'input_datetime.rocky_last_cleaned_living_room'),
+                    (2, 'input_datetime.rocky_last_cleaned_bedroom'),
+                    (4, 'input_datetime.rocky_last_cleaned_bathroom'),
+                  ] %}
+                  {% set ns = namespace(ids=[]) %}
+                  {% for seg, entity in rooms %}
+                    {% set val = states(entity) %}
+                    {% set ts = as_datetime(val, none) if val not in ['unknown', 'unavailable', ""] else as_datetime(fallback, none) %}
+                    {% if ts is not none and now() - as_local(ts) >= timedelta(hours=48) %}
+                      {% set ns.ids = ns.ids + [seg] %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.ids if ns.ids | length > 0 else [1, 2, 4] }}
+                '';
+              }
+              {
                 action = "script.rocky_clean_remaining";
-                data.only_while_away = false;
+                data = {
+                  only_while_away = false;
+                  target_segments = "{{ overdue_segments }}";
+                };
               }
             ];
           }
@@ -682,10 +869,21 @@ in
         script = {
           rocky_clean_remaining = {
             alias = "Rocky: clean remaining rooms";
-            fields.only_while_away = {
-              description = "Abort before mopping if someone arrives home";
-              default = true;
-              selector.boolean = { };
+            fields = {
+              only_while_away = {
+                description = "Abort before mopping if someone arrives home";
+                default = true;
+                selector.boolean = { };
+              };
+              target_segments = {
+                description = "Room segment IDs to consider cleaning";
+                default = [
+                  1
+                  2
+                  4
+                ];
+                selector.object = { };
+              };
             };
             sequence = [
               {
@@ -695,6 +893,7 @@ in
               }
               {
                 variables.vac_remaining = ''
+                  {% set allowed = target_segments | default([1, 2, 4]) %}
                   {% set rooms = [
                     ('input_boolean.rocky_vacuumed_living_room', 1),
                     ('input_boolean.rocky_vacuumed_bedroom', 2),
@@ -702,7 +901,7 @@ in
                   ] %}
                   {% set ns = namespace(ids=[]) %}
                   {% for entity, seg in rooms %}
-                    {% if not is_state(entity, 'on') %}
+                    {% if seg in allowed and not is_state(entity, 'on') %}
                       {% set ns.ids = ns.ids + [seg] %}
                     {% endif %}
                   {% endfor %}
@@ -731,7 +930,7 @@ in
                   {
                     action = "vacuum.set_fan_speed";
                     target.entity_id = "vacuum.rocky";
-                    data.fan_speed = "max_plus";
+                    data.fan_speed = "{{ 'max_plus' if (only_while_away | default(true)) else 'balanced' }}";
                     continue_on_error = true;
                   }
                   {
@@ -783,6 +982,7 @@ in
               }
               {
                 variables.mop_remaining = ''
+                  {% set allowed = target_segments | default([1, 2, 4]) %}
                   {% set rooms = [
                     ('input_boolean.rocky_mopped_living_room', 1),
                     ('input_boolean.rocky_mopped_bedroom', 2),
@@ -790,7 +990,7 @@ in
                   ] %}
                   {% set ns = namespace(ids=[]) %}
                   {% for entity, seg in rooms %}
-                    {% if not is_state(entity, 'on') %}
+                    {% if seg in allowed and not is_state(entity, 'on') %}
                       {% set ns.ids = ns.ids + [seg] %}
                     {% endif %}
                   {% endfor %}
