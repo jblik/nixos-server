@@ -871,7 +871,7 @@ in
             alias = "Rocky: clean remaining rooms";
             fields = {
               only_while_away = {
-                description = "Abort before mopping if someone arrives home";
+                description = "Abort before vac-and-mop pass if someone arrives home";
                 default = true;
                 selector.boolean = { };
               };
@@ -1008,7 +1008,13 @@ in
                   {
                     action = "select.select_option";
                     target.entity_id = "select.living_room_rocky_cleaning_mode";
-                    data.option = "mop";
+                    data.option = "vac_and_mop";
+                  }
+                  {
+                    action = "vacuum.set_fan_speed";
+                    target.entity_id = "vacuum.rocky";
+                    data.fan_speed = "{{ 'max' if (only_while_away | default(true)) else 'balanced' }}";
+                    continue_on_error = true;
                   }
                   {
                     action = "select.select_option";
