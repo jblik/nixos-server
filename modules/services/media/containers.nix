@@ -7,7 +7,7 @@ let
   gid = "100";
   containers = {
     sportarr = {
-      image = "sportarr/sportarr:4.1.13.1123";
+      image = "sportarr/sportarr:4.1.12.1122";
       environment = {
         PUID = uid;
         PGID = gid;
