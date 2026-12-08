@@ -255,16 +255,28 @@ in
             icon = "mdi:monitor-dashboard";
             initial = true;
           };
-          rocky_cleaned_living_room = {
-            name = "Rocky cleaned living room today";
+          rocky_vacuumed_living_room = {
+            name = "Rocky vacuumed living room today";
             icon = "mdi:sofa";
           };
-          rocky_cleaned_bedroom = {
-            name = "Rocky cleaned bedroom today";
+          rocky_vacuumed_bedroom = {
+            name = "Rocky vacuumed bedroom today";
             icon = "mdi:bed";
           };
-          rocky_cleaned_bathroom = {
-            name = "Rocky cleaned bathroom today";
+          rocky_vacuumed_bathroom = {
+            name = "Rocky vacuumed bathroom today";
+            icon = "mdi:toilet";
+          };
+          rocky_mopped_living_room = {
+            name = "Rocky mopped living room today";
+            icon = "mdi:sofa";
+          };
+          rocky_mopped_bedroom = {
+            name = "Rocky mopped bedroom today";
+            icon = "mdi:bed";
+          };
+          rocky_mopped_bathroom = {
+            name = "Rocky mopped bathroom today";
             icon = "mdi:toilet";
           };
         };
@@ -474,15 +486,46 @@ in
             ];
             actions = [
               {
-                action = "input_boolean.turn_on";
-                target.entity_id = ''
-                  {% set room_map = {
-                    'Living room': 'input_boolean.rocky_cleaned_living_room',
-                    'Bedroom': 'input_boolean.rocky_cleaned_bedroom',
-                    'Bathroom': 'input_boolean.rocky_cleaned_bathroom',
-                  } %}
-                  {{ room_map[states('sensor.rocky_current_room')] }}
-                '';
+                "if" = [
+                  {
+                    condition = "template";
+                    value_template = "{{ states('select.living_room_rocky_cleaning_mode') in ['vacuum', 'vac_and_mop'] or (states('select.living_room_rocky_cleaning_mode') != 'mop' and state_attr('vacuum.rocky', 'fan_speed') != 'off') }}";
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "input_boolean.turn_on";
+                    target.entity_id = ''
+                      {% set room_map = {
+                        'Living room': 'input_boolean.rocky_vacuumed_living_room',
+                        'Bedroom': 'input_boolean.rocky_vacuumed_bedroom',
+                        'Bathroom': 'input_boolean.rocky_vacuumed_bathroom',
+                      } %}
+                      {{ room_map[states('sensor.rocky_current_room')] }}
+                    '';
+                  }
+                ];
+              }
+              {
+                "if" = [
+                  {
+                    condition = "template";
+                    value_template = "{{ states('select.living_room_rocky_cleaning_mode') in ['mop', 'vac_and_mop'] or states('select.rocky_mop_intensity') not in ['off', 'unknown', 'unavailable'] }}";
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "input_boolean.turn_on";
+                    target.entity_id = ''
+                      {% set room_map = {
+                        'Living room': 'input_boolean.rocky_mopped_living_room',
+                        'Bedroom': 'input_boolean.rocky_mopped_bedroom',
+                        'Bathroom': 'input_boolean.rocky_mopped_bathroom',
+                      } %}
+                      {{ room_map[states('sensor.rocky_current_room')] }}
+                    '';
+                  }
+                ];
               }
             ];
           }
@@ -499,9 +542,12 @@ in
               {
                 action = "input_boolean.turn_off";
                 target.entity_id = [
-                  "input_boolean.rocky_cleaned_living_room"
-                  "input_boolean.rocky_cleaned_bedroom"
-                  "input_boolean.rocky_cleaned_bathroom"
+                  "input_boolean.rocky_vacuumed_living_room"
+                  "input_boolean.rocky_vacuumed_bedroom"
+                  "input_boolean.rocky_vacuumed_bathroom"
+                  "input_boolean.rocky_mopped_living_room"
+                  "input_boolean.rocky_mopped_bedroom"
+                  "input_boolean.rocky_mopped_bathroom"
                 ];
               }
             ];
@@ -627,8 +673,8 @@ in
                 continue_on_error = true;
               }
               {
-                action = "button.press";
-                target.entity_id = "button.living_room_rocky_vacuum_shower_twice";
+                action = "script.rocky_clean_remaining";
+                data.only_while_away = false;
               }
             ];
           }
@@ -636,6 +682,11 @@ in
         script = {
           rocky_clean_remaining = {
             alias = "Rocky: clean remaining rooms";
+            fields.only_while_away = {
+              description = "Abort before mopping if someone arrives home";
+              default = true;
+              selector.boolean = { };
+            };
             sequence = [
               {
                 condition = "state";
@@ -643,11 +694,11 @@ in
                 state = "off";
               }
               {
-                variables.remaining_segments = ''
+                variables.vac_remaining = ''
                   {% set rooms = [
-                    ('input_boolean.rocky_cleaned_living_room', 1),
-                    ('input_boolean.rocky_cleaned_bedroom', 2),
-                    ('input_boolean.rocky_cleaned_bathroom', 4),
+                    ('input_boolean.rocky_vacuumed_living_room', 1),
+                    ('input_boolean.rocky_vacuumed_bedroom', 2),
+                    ('input_boolean.rocky_vacuumed_bathroom', 4),
                   ] %}
                   {% set ns = namespace(ids=[]) %}
                   {% for entity, seg in rooms %}
@@ -659,43 +710,130 @@ in
                 '';
               }
               {
-                choose = [
+                "if" = [
                   {
-                    conditions = [
-                      {
-                        condition = "template";
-                        value_template = "{{ remaining_segments | length == 3 }}";
-                      }
-                    ];
-                    sequence = [
-                      {
-                        action = "button.press";
-                        target.entity_id = "button.living_room_rocky_vacuum_shower_twice";
-                      }
-                    ];
+                    condition = "template";
+                    value_template = "{{ vac_remaining | length > 0 }}";
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "select.select_option";
+                    target.entity_id = "select.living_room_rocky_cleaning_mode";
+                    data.option = "vacuum";
                   }
                   {
-                    conditions = [
-                      {
-                        condition = "template";
-                        value_template = "{{ remaining_segments | length > 0 }}";
-                      }
-                    ];
-                    sequence = [
-                      {
-                        action = "vacuum.send_command";
-                        target.entity_id = "vacuum.rocky";
-                        data = {
-                          command = "app_segment_clean";
-                          params = [
-                            {
-                              segments = "{{ remaining_segments }}";
-                              repeat = 2;
-                            }
-                          ];
-                        };
-                      }
-                    ];
+                    action = "select.select_option";
+                    target.entity_id = "select.rocky_mop_intensity";
+                    data.option = "off";
+                    continue_on_error = true;
+                  }
+                  {
+                    action = "vacuum.set_fan_speed";
+                    target.entity_id = "vacuum.rocky";
+                    data.fan_speed = "max_plus";
+                    continue_on_error = true;
+                  }
+                  {
+                    action = "vacuum.send_command";
+                    target.entity_id = "vacuum.rocky";
+                    data = {
+                      command = "app_segment_clean";
+                      params = [
+                        {
+                          segments = "{{ vac_remaining }}";
+                          repeat = 1;
+                        }
+                      ];
+                    };
+                  }
+                  {
+                    wait_template = "{{ is_state('binary_sensor.rocky_cleaning', 'on') }}";
+                    timeout = "00:02:00";
+                    continue_on_timeout = false;
+                  }
+                  {
+                    wait_template = "{{ (is_state('binary_sensor.rocky_cleaning', 'off') and is_state('vacuum.rocky', 'docked') and is_state('sensor.rocky_status', 'charging')) or ((only_while_away | default(true)) and (is_state('device_tracker.dumbo', 'home') or is_state('device_tracker.not_connected', 'home'))) }}";
+                    timeout = "02:00:00";
+                    continue_on_timeout = false;
+                  }
+                  {
+                    condition = "template";
+                    value_template = "{{ not (only_while_away | default(true)) or (not is_state('device_tracker.dumbo', 'home') and not is_state('device_tracker.not_connected', 'home')) }}";
+                  }
+                  {
+                    # Dock briefly reports charging before starting bin emptying.
+                    delay = "00:00:10";
+                  }
+                  {
+                    wait_template = "{{ is_state('sensor.rocky_status', 'charging') }}";
+                    timeout = "00:05:00";
+                    continue_on_timeout = false;
+                  }
+                ];
+              }
+              {
+                condition = "template";
+                value_template = "{{ not (only_while_away | default(true)) or (not is_state('device_tracker.dumbo', 'home') and not is_state('device_tracker.not_connected', 'home')) }}";
+              }
+              {
+                condition = "state";
+                entity_id = "sensor.rocky_vacuum_error";
+                state = "none";
+              }
+              {
+                variables.mop_remaining = ''
+                  {% set rooms = [
+                    ('input_boolean.rocky_mopped_living_room', 1),
+                    ('input_boolean.rocky_mopped_bedroom', 2),
+                    ('input_boolean.rocky_mopped_bathroom', 4),
+                  ] %}
+                  {% set ns = namespace(ids=[]) %}
+                  {% for entity, seg in rooms %}
+                    {% if not is_state(entity, 'on') %}
+                      {% set ns.ids = ns.ids + [seg] %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.ids }}
+                '';
+              }
+              {
+                "if" = [
+                  {
+                    condition = "template";
+                    value_template = "{{ mop_remaining | length > 0 }}";
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "select.select_option";
+                    target.entity_id = "select.living_room_rocky_cleaning_mode";
+                    data.option = "mop";
+                  }
+                  {
+                    action = "select.select_option";
+                    target.entity_id = "select.rocky_mop_intensity";
+                    data.option = "high";
+                    continue_on_error = true;
+                  }
+                  {
+                    action = "select.select_option";
+                    target.entity_id = "select.rocky_mop_mode";
+                    data.option = "standard";
+                    continue_on_error = true;
+                  }
+                  {
+                    action = "vacuum.send_command";
+                    target.entity_id = "vacuum.rocky";
+                    data = {
+                      command = "app_segment_clean";
+                      params = [
+                        {
+                          segments = "{{ mop_remaining }}";
+                          repeat = 1;
+                        }
+                      ];
+                    };
                   }
                 ];
               }
