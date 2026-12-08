@@ -72,7 +72,20 @@ final: prev: {
           meteoswiss-card = final.callPackage ./packages/meteoswiss-card.nix { };
         }
       );
-  python-matter-server = applicationPkgs.matter-server.python-matter-server;
+  python-matter-server =
+    applicationPkgs.matter-server.python-matter-server.overridePythonAttrs
+      (old: {
+        # cryptography >= 50 rejects DCL PAA certs with NULL ECDSA signature_alg params, crashing startup.
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace matter_server/server/helpers/paa_certificates.py \
+            --replace-fail '        cert = x509.load_pem_x509_certificate(pem_certificate.encode())' \
+              '        try:
+                      cert = x509.load_pem_x509_certificate(pem_certificate.encode())
+                  except ValueError as err:
+                      LOGGER.warning("Skipping %r, failed to parse certificate: %s", subject, err)
+                      return False'
+        '';
+      });
   music-assistant = applicationPkgs.music-assistant.music-assistant;
   airplay-cli = applicationPkgs.music-assistant.airplay-cli;
   go-librespot = applicationPkgs.music-assistant.go-librespot;
