@@ -249,10 +249,24 @@ in
             ];
           }
         ];
-        input_boolean.chromebook_dashboard_mode = {
-          name = "Chromebook dashboard mode";
-          icon = "mdi:monitor-dashboard";
-          initial = true;
+        input_boolean = {
+          chromebook_dashboard_mode = {
+            name = "Chromebook dashboard mode";
+            icon = "mdi:monitor-dashboard";
+            initial = true;
+          };
+          rocky_cleaned_living_room = {
+            name = "Rocky cleaned living room today";
+            icon = "mdi:sofa";
+          };
+          rocky_cleaned_bedroom = {
+            name = "Rocky cleaned bedroom today";
+            icon = "mdi:bed";
+          };
+          rocky_cleaned_bathroom = {
+            name = "Rocky cleaned bathroom today";
+            icon = "mdi:toilet";
+          };
         };
         "automation chromebook" = [
           {
@@ -417,7 +431,276 @@ in
             actions = [ { action = "script.chromebook_wake"; } ];
           }
         ];
+        "automation rocky" = [
+          {
+            id = "rocky_track_cleaned_rooms";
+            alias = "Rocky: track cleaned rooms";
+            triggers = [
+              {
+                trigger = "state";
+                entity_id = "sensor.rocky_current_room";
+                to = [
+                  "Living room"
+                  "Bedroom"
+                  "Bathroom"
+                ];
+                "for" = "00:02:00";
+              }
+              {
+                trigger = "state";
+                entity_id = "binary_sensor.rocky_cleaning";
+                to = "on";
+                "for" = "00:02:00";
+              }
+            ];
+            conditions = [
+              {
+                condition = "state";
+                entity_id = "binary_sensor.rocky_cleaning";
+                state = "on";
+              }
+              {
+                condition = "template";
+                value_template = "{{ states('sensor.rocky_status') in ['cleaning', 'segment_cleaning', 'zoned_cleaning'] }}";
+              }
+              {
+                condition = "template";
+                value_template = "{{ states('sensor.rocky_current_room') in ['Living room', 'Bedroom', 'Bathroom'] }}";
+              }
+              {
+                condition = "template";
+                value_template = "{{ now() - states.sensor.rocky_current_room.last_changed >= timedelta(minutes=2) }}";
+              }
+            ];
+            actions = [
+              {
+                action = "input_boolean.turn_on";
+                target.entity_id = ''
+                  {% set room_map = {
+                    'Living room': 'input_boolean.rocky_cleaned_living_room',
+                    'Bedroom': 'input_boolean.rocky_cleaned_bedroom',
+                    'Bathroom': 'input_boolean.rocky_cleaned_bathroom',
+                  } %}
+                  {{ room_map[states('sensor.rocky_current_room')] }}
+                '';
+              }
+            ];
+          }
+          {
+            id = "rocky_reset_cleaned_rooms_daily";
+            alias = "Rocky: reset cleaned rooms daily";
+            triggers = [
+              {
+                trigger = "time";
+                at = "00:00:00";
+              }
+            ];
+            actions = [
+              {
+                action = "input_boolean.turn_off";
+                target.entity_id = [
+                  "input_boolean.rocky_cleaned_living_room"
+                  "input_boolean.rocky_cleaned_bedroom"
+                  "input_boolean.rocky_cleaned_bathroom"
+                ];
+              }
+            ];
+          }
+          {
+            id = "rocky_72h_clean_reminder";
+            alias = "Rocky: 72h clean reminder";
+            triggers = [
+              {
+                trigger = "time_pattern";
+                minutes = 0;
+              }
+              {
+                trigger = "state";
+                entity_id = [
+                  "person.jacob"
+                  "person.sophie"
+                ];
+                to = "home";
+              }
+            ];
+            conditions = [
+              {
+                condition = "state";
+                entity_id = "binary_sensor.rocky_cleaning";
+                state = "off";
+              }
+              {
+                condition = "template";
+                value_template = "{{ states('sensor.rocky_last_clean_end') not in ['unknown', 'unavailable', ''] and now() - as_datetime(states('sensor.rocky_last_clean_end')) >= timedelta(hours=72) }}";
+              }
+              {
+                condition = "template";
+                value_template = "{{ is_state('person.jacob', 'home') or is_state('person.sophie', 'home') }}";
+              }
+              {
+                condition = "template";
+                value_template = "{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered >= timedelta(hours=24) }}";
+              }
+            ];
+            actions = [
+              {
+                "if" = [
+                  {
+                    condition = "state";
+                    entity_id = "person.jacob";
+                    state = "home";
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "notify.mobile_app_dumbo";
+                    data = {
+                      title = "rocky";
+                      message = "I havent cleaned in 3 days, can I clean now?";
+                      data = {
+                        tag = "rocky_clean_reminder";
+                        actions = [
+                          {
+                            action = "ROCKY_CLEAN_HOUSE";
+                            title = "Clean the house";
+                          }
+                        ];
+                      };
+                    };
+                  }
+                ];
+              }
+              {
+                "if" = [
+                  {
+                    condition = "state";
+                    entity_id = "person.sophie";
+                    state = "home";
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "notify.mobile_app_not_connected";
+                    data = {
+                      title = "rocky";
+                      message = "I havent cleaned in 3 days, can I clean now?";
+                      data = {
+                        tag = "rocky_clean_reminder";
+                        actions = [
+                          {
+                            action = "ROCKY_CLEAN_HOUSE";
+                            title = "Clean the house";
+                          }
+                        ];
+                      };
+                    };
+                  }
+                ];
+              }
+            ];
+          }
+          {
+            id = "rocky_clean_from_notification";
+            alias = "Rocky: clean house from notification";
+            triggers = [
+              {
+                trigger = "event";
+                event_type = "mobile_app_notification_action";
+                event_data.action = "ROCKY_CLEAN_HOUSE";
+              }
+            ];
+            actions = [
+              {
+                action = "notify.mobile_app_dumbo";
+                data = {
+                  message = "clear_notification";
+                  data.tag = "rocky_clean_reminder";
+                };
+                continue_on_error = true;
+              }
+              {
+                action = "notify.mobile_app_not_connected";
+                data = {
+                  message = "clear_notification";
+                  data.tag = "rocky_clean_reminder";
+                };
+                continue_on_error = true;
+              }
+              {
+                action = "button.press";
+                target.entity_id = "button.living_room_rocky_vacuum_shower_twice";
+              }
+            ];
+          }
+        ];
         script = {
+          rocky_clean_remaining = {
+            alias = "Rocky: clean remaining rooms";
+            sequence = [
+              {
+                condition = "state";
+                entity_id = "binary_sensor.rocky_cleaning";
+                state = "off";
+              }
+              {
+                variables.remaining_segments = ''
+                  {% set rooms = [
+                    ('input_boolean.rocky_cleaned_living_room', 1),
+                    ('input_boolean.rocky_cleaned_bedroom', 2),
+                    ('input_boolean.rocky_cleaned_bathroom', 4),
+                  ] %}
+                  {% set ns = namespace(ids=[]) %}
+                  {% for entity, seg in rooms %}
+                    {% if not is_state(entity, 'on') %}
+                      {% set ns.ids = ns.ids + [seg] %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.ids }}
+                '';
+              }
+              {
+                choose = [
+                  {
+                    conditions = [
+                      {
+                        condition = "template";
+                        value_template = "{{ remaining_segments | length == 3 }}";
+                      }
+                    ];
+                    sequence = [
+                      {
+                        action = "button.press";
+                        target.entity_id = "button.living_room_rocky_vacuum_shower_twice";
+                      }
+                    ];
+                  }
+                  {
+                    conditions = [
+                      {
+                        condition = "template";
+                        value_template = "{{ remaining_segments | length > 0 }}";
+                      }
+                    ];
+                    sequence = [
+                      {
+                        action = "vacuum.send_command";
+                        target.entity_id = "vacuum.rocky";
+                        data = {
+                          command = "app_segment_clean";
+                          params = [
+                            {
+                              segments = "{{ remaining_segments }}";
+                              repeat = 2;
+                            }
+                          ];
+                        };
+                      }
+                    ];
+                  }
+                ];
+              }
+            ];
+          };
           chromebook_wake = {
             alias = "Chromebook: wake";
             sequence = [
