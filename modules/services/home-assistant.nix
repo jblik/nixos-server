@@ -217,7 +217,7 @@ in
             }
             {
               condition = "template";
-              value_template = "{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered, 0) >= 600 }}";
+              value_template = "{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered, 0) >= 540 }}";
             }
           ];
           actions = [
@@ -477,18 +477,36 @@ in
                   "mop"
                   "vac_and_mop"
                 ];
+                "for" = "00:00:30";
               }
               {
                 trigger = "state";
                 entity_id = "binary_sensor.rocky_cleaning";
                 to = "on";
               }
+              {
+                trigger = "state";
+                entity_id = "sensor.rocky_status";
+                to = [
+                  "cleaning"
+                  "segment_cleaning"
+                  "zoned_cleaning"
+                  "robot_status_mopping"
+                  "clean_mop_cleaning"
+                  "clean_mop_mopping"
+                  "segment_mopping"
+                  "segment_clean_mop_cleaning"
+                  "segment_clean_mop_mopping"
+                  "zoned_mopping"
+                  "zoned_clean_mop_cleaning"
+                  "zoned_clean_mop_mopping"
+                ];
+              }
             ];
             conditions = [
               {
-                condition = "state";
-                entity_id = "binary_sensor.rocky_cleaning";
-                state = "on";
+                condition = "template";
+                value_template = "{{ states('sensor.rocky_status') in ['cleaning', 'segment_cleaning', 'zoned_cleaning', 'robot_status_mopping', 'clean_mop_cleaning', 'clean_mop_mopping', 'segment_mopping', 'segment_clean_mop_cleaning', 'segment_clean_mop_mopping', 'zoned_mopping', 'zoned_clean_mop_cleaning', 'zoned_clean_mop_mopping'] }}";
               }
               {
                 condition = "template";
@@ -525,6 +543,15 @@ in
                   "cleaning"
                   "segment_cleaning"
                   "zoned_cleaning"
+                  "robot_status_mopping"
+                  "clean_mop_cleaning"
+                  "clean_mop_mopping"
+                  "segment_mopping"
+                  "segment_clean_mop_cleaning"
+                  "segment_clean_mop_mopping"
+                  "zoned_mopping"
+                  "zoned_clean_mop_cleaning"
+                  "zoned_clean_mop_mopping"
                 ];
                 to = "returning_home";
               }
@@ -556,7 +583,7 @@ in
                       }
                       {
                         condition = "template";
-                        value_template = "{{ states('sensor.rocky_status') in ['cleaning', 'segment_cleaning', 'zoned_cleaning'] }}";
+                        value_template = "{{ states('sensor.rocky_status') in ['cleaning', 'segment_cleaning', 'zoned_cleaning', 'robot_status_mopping', 'clean_mop_cleaning', 'clean_mop_mopping', 'segment_mopping', 'segment_clean_mop_cleaning', 'segment_clean_mop_mopping', 'zoned_mopping', 'zoned_clean_mop_cleaning', 'zoned_clean_mop_mopping'] }}";
                       }
                       {
                         condition = "template";
@@ -596,7 +623,8 @@ in
               {
                 variables = {
                   completed_room = "{{ trigger.from_state.state if trigger.id == 'room_changed' else states('sensor.rocky_current_room') }}";
-                  clean_mode = "{{ states('select.living_room_rocky_cleaning_mode') if states('select.living_room_rocky_cleaning_mode') in ['vacuum', 'mop', 'vac_and_mop'] else states('input_text.rocky_last_clean_mode') }}";
+                  # Prefer tracked mode because Roborock can reset cleaning_mode right before returning_home.
+                  clean_mode = "{{ states('input_text.rocky_last_clean_mode') if states('input_text.rocky_last_clean_mode') in ['vacuum', 'mop', 'vac_and_mop'] else states('select.living_room_rocky_cleaning_mode') }}";
                 };
               }
               {
