@@ -13,6 +13,13 @@ let
       unit = "coolercontrol-maintenance.service";
     }
   ]
+  ++ lib.optionals host.forgejo.enable [
+    {
+      id = "forgejo_runner";
+      state = "forgejo-runner";
+      unit = "forgejo-runner-host-maintenance.service";
+    }
+  ]
   ++ lib.optionals host.media.enable [
     {
       id = "seeding";

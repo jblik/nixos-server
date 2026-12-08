@@ -7,6 +7,15 @@
 let
   domain = "git.steenblik.ch";
   sshPort = config.host.forgejo.sshPort;
+  maintenance = import ./maintenance { inherit config lib pkgs; };
+  forgejoRunnerMaintenance = pkgs.writeShellScript "forgejo-runner-host-maintenance-apply" ''
+    set -eu
+    if [ "$MAINTENANCE_ENABLED" != "true" ] || [ "$MAINTENANCE_ACTIVE" = "true" ]; then
+      exec ${pkgs.systemd}/bin/systemctl start --no-block forgejo-runner-host.service
+    else
+      exec ${pkgs.systemd}/bin/systemctl stop --no-block forgejo-runner-host.service
+    fi
+  '';
   runnerLabel = "docker:docker://ghcr.io/catthehacker/ubuntu:act-26.04";
   runnerConfig = (pkgs.formats.yaml { }).generate "forgejo-runner.yaml" {
     runner.capacity = 1;
@@ -139,7 +148,7 @@ in
 
     systemd.services.forgejo-runner-host = {
       description = "Forgejo Actions Host Runner";
-      wantedBy = [ "multi-user.target" ];
+      wantedBy = lib.optionals (!config.host.maintenance.forgejoRunner.enable) [ "multi-user.target" ];
       wants = [
         "network-online.target"
         "forgejo.service"
@@ -185,6 +194,19 @@ in
           } > "$RUNTIME_DIRECTORY/config.yaml"
           exec ${lib.getExe pkgs.forgejo-runner} daemon --config "$RUNTIME_DIRECTORY/config.yaml"
         '';
+      };
+    };
+
+    systemd.services.forgejo-runner-host-maintenance = {
+      description = "Apply the Forgejo host runner maintenance window";
+      wantedBy = [ "multi-user.target" ];
+      after = [
+        "network-online.target"
+        "forgejo.service"
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = maintenance.command "forgejo-runner" forgejoRunnerMaintenance;
       };
     };
 

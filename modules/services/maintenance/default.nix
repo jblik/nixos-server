@@ -6,6 +6,7 @@
 let
   enabled = {
     keep-cool = config.host.maintenance.keepCool.enable;
+    forgejo-runner = config.host.maintenance.forgejoRunner.enable;
     seeding = config.host.maintenance.qbittorrent.enable;
     tdarr = config.host.maintenance.tdarr.enable;
     previews = config.host.maintenance.mediaPreviewGenerator.enable;
