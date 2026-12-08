@@ -7,7 +7,7 @@ let
   gid = "100";
   containers = {
     sportarr = {
-      image = "sportarr/sportarr:4.1.12.1122";
+      image = "docker.io/sportarr/sportarr:4.1.12.1122";
       environment = {
         PUID = uid;
         PGID = gid;
@@ -22,7 +22,7 @@ let
     };
 
     pulsarr = {
-      image = "lakker/pulsarr:1.2.0";
+      image = "docker.io/lakker/pulsarr:1.2.0";
       environment = {
         PUID = uid;
         PGID = gid;

@@ -204,13 +204,13 @@
     },
     {
       "matchDepNames": [
-        "sportarr/sportarr"
+        "docker.io/sportarr/sportarr"
       ],
       "sourceUrl": "https://github.com/Sportarr/Sportarr"
     },
     {
       "matchDepNames": [
-        "lakker/pulsarr"
+        "docker.io/lakker/pulsarr"
       ],
       "sourceUrl": "https://github.com/jamcalli/Pulsarr"
     },
