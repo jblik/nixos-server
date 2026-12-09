@@ -32,7 +32,7 @@ let
     };
 
     maintainerr = {
-      image = "ghcr.io/maintainerr/maintainerr:3.33.0";
+      image = "ghcr.io/maintainerr/maintainerr:3.34.0";
       user = "${uid}:${gid}";
       environment.UI_PORT = toString m.maintainerr.port;
       volumes = [ "/var/lib/maintainerr:/opt/data" ];
