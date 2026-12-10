@@ -35,7 +35,7 @@ in
     virtualisation.oci-containers.backend = "podman";
 
     virtualisation.oci-containers.containers.media-preview-generator = {
-      image = "docker.io/stevezzau/media_preview_generator:5.4.0";
+      image = "docker.io/stevezzau/media_preview_generator:5.5.0";
       environment = {
         PUID = toString config.users.users.${plex.user}.uid;
         PGID = toString config.users.groups.${plex.group}.gid;
