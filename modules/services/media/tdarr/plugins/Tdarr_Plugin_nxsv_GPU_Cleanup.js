@@ -1,4 +1,7 @@
 // tdarrSkipTest
+const ENABLE_GPU_TRANSCODE = false;
+const ENABLE_CPU_TRANSCODE = false;
+
 const details = () => ({
     id: 'Tdarr_Plugin_nxsv_GPU_Cleanup',
     Stage: 'Pre-processing',
@@ -7,8 +10,8 @@ const details = () => ({
     Operation: 'Transcode',
     Description: `Keeps one audio track each for the original language, English and
     undefined, removes subtitles and images, and orders video before audio in one pass.
-    Encodes non-HEVC video with NVENC CQ 20, preset p6 and 4 B-frames. HEVC is copied.`,
-    Version: '1.1',
+    Supports 10-bit NVENC and CPU x265 transcoding (both currently disabled; video is copied).`,
+    Version: '1.2',
     Tags: 'pre-processing,configurable',
     Inputs: [
         {
@@ -115,24 +118,38 @@ const plugin = async (file, librarySettings, inputs, otherArguments) => {
     const rank = (channels) => channelOrder.includes(channels) ? channelOrder.indexOf(channels) : 4;
     selectedAudio.sort((a, b) => rank(a.channels) - rank(b.channels));
     const selected = [...video.map((s) => s.index), ...selectedAudio.map((a) => a.index)];
-    const encode = video.some((s) => s.codec_name !== 'hevc');
+    const isCpuWorker = otherArguments && otherArguments.workerType === 'transcodecpu';
+    const transcodeEnabled = isCpuWorker ? ENABLE_CPU_TRANSCODE : ENABLE_GPU_TRANSCODE;
+    const encode = transcodeEnabled && video.some((s) => s.codec_name !== 'hevc');
     const changed = file.container !== 'mkv'
         || selected.length !== file.ffProbeData.streams.length
         || selected.some((index, position) => index !== file.ffProbeData.streams[position].index);
     if (!encode && !changed) {
-        response.infoLog += '☑HEVC and streams already match the cleanup policy. \n';
+        response.infoLog += '☑Streams already match the cleanup policy. \n';
         return response;
     }
 
-    const {getNvdecHwaccelPreset} = require('../methods/nvdecPreset');
-    const decode = encode ? getNvdecHwaccelPreset(file) : '';
-    const codec = encode
-        ? '-c:v hevc_nvenc -b:v 0 -preset p6 -cq 20 -rc-lookahead 32 -bf 4 -a53cc 0'
-        : '-c:v copy';
+    let decode = '';
+    let codec = '-c:v copy';
+    let mode = 'Stream copy';
+    if (encode && isCpuWorker) {
+        codec = '-c:v libx265 -pix_fmt yuv420p10le -preset slow -crf 20 -x265-params aq-mode=3';
+        mode = 'CPU x265 transcode';
+    } else if (encode) {
+        const {getNvdecHwaccelPreset} = require('../methods/nvdecPreset');
+        decode = getNvdecHwaccelPreset(file);
+        const format = decode.includes('hwaccel_output_format cuda')
+            ? '-vf scale_cuda=format=p010le'
+            : '-pix_fmt p010le';
+        codec = `${format} -c:v hevc_nvenc -rc vbr -b:v 0 -cq 18 -preset p7 -multipass fullres `
+            + '-rc-lookahead 32 -bf 4 -b_ref_mode middle -spatial-aq 1 -temporal-aq 1 -aq-strength 8 '
+            + '-profile:v main10 -a53cc 0';
+        mode = 'NVENC transcode';
+    }
     response.preset = `${decode}, ${selected.map((index) => `-map 0:${index}`).join(' ')} `
         + `-sn -dn ${codec} -c:a copy -max_muxing_queue_size 9999`;
     response.processFile = true;
-    response.infoLog += `☑${encode ? 'NVENC transcode' : 'HEVC stream copy'} with stream cleanup. \n`;
+    response.infoLog += `☑${mode} with stream cleanup. \n`;
     return response;
 };
 
