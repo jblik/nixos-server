@@ -56,7 +56,7 @@
  
 --- a/homeassistant/components/swiss_public_transport/sensor.py
 +++ b/homeassistant/components/swiss_public_transport/sensor.py
-@@ -185,3 +185,18 @@
+@@ -185,3 +185,19 @@
          if len(data) <= self.entity_description.index:
              return None
          return self.entity_description.value_fn(data[self.entity_description.index])

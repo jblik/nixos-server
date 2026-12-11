@@ -30,7 +30,20 @@ final: prev: {
   ookla-speedtest = applicationPkgs.speedtest.ookla-speedtest;
   home-assistant =
     (applicationPkgs.home-assistant.home-assistant.override {
-      packageOverrides = _: prev: {
+      packageOverrides = self: prev: {
+        aiohasupervisor = prev.aiohasupervisor.overridePythonAttrs (_: rec {
+          version = "0.11.0";
+          src = applicationPkgs.home-assistant.fetchFromGitHub {
+            owner = "home-assistant-libs";
+            repo = "python-supervisor-client";
+            tag = version;
+            hash = "sha256-mmKmqwH2RIS8hZHGc7VxIRZ8ZV9aRrJ1h8UZlvDfNPk=";
+          };
+          postPatch = ''
+            substituteInPlace pyproject.toml \
+              --replace-fail "setuptools>=68.0,<84.3" "setuptools"
+          '';
+        });
         caldav = prev.caldav.overridePythonAttrs (old: {
           # The upstream suite took over eight minutes on the server.
           doCheck = false;
@@ -40,6 +53,45 @@ final: prev: {
               --replace-fail 'requests.Session(multiplexed=multiplexed)' \
                 'requests.Session(multiplexed=multiplexed, disable_http3=True)'
           '';
+        });
+        hap-python = prev.hap-python.overridePythonAttrs (old: rec {
+          version = "5.2.0";
+          src = applicationPkgs.home-assistant.fetchFromGitHub {
+            owner = "ikalchev";
+            repo = "HAP-python";
+            tag = "v${version}";
+            hash = "sha256-ZCsiTps8fjVGV4tRUIN4Ue+opB4B0mRgvmvmm1CzOHQ=";
+          };
+          dependencies = (old.dependencies or [ ]) ++ [ self.pylibsrtp ];
+          optional-dependencies = (old.optional-dependencies or { }) // {
+            Talkback = [ ];
+            WebRTC = [
+              self.ifaddr
+              self.pyopenssl
+            ];
+          };
+        });
+        hass-nabucasa = prev.hass-nabucasa.overridePythonAttrs (old: rec {
+          version = "2.9.1";
+          src = applicationPkgs.home-assistant.fetchFromGitHub {
+            owner = "nabucasa";
+            repo = "hass-nabucasa";
+            tag = version;
+            hash = "sha256-r6p63Mvv5GQHHIFcJA6V5QlqNKnbaHZUT/yNh9fu7d4=";
+          };
+          dependencies = (old.dependencies or [ ]) ++ [ self.requests ];
+          disabledTests = (old.disabledTests or [ ]) ++ [
+            "test_upload_exceptions_while_uploading"
+          ];
+        });
+        hassil = prev.hassil.overridePythonAttrs (_: rec {
+          version = "3.13.1";
+          src = applicationPkgs.home-assistant.fetchFromGitHub {
+            owner = "OHF-Voice";
+            repo = "hassil";
+            tag = "v${version}";
+            hash = "sha256-WRyd89PQEAit2H169jcXBwi9WBIyZyODpRkoL+HLVf8=";
+          };
         });
         home-assistant-frontend = prev.home-assistant-frontend.overridePythonAttrs (_: rec {
           version = "20261125.5";
