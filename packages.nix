@@ -118,6 +118,15 @@ final: prev: {
           # The proxy test resolves an external hostname inside the network sandbox.
           disabledTests = (old.disabledTests or [ ]) ++ [ "test_use_proxy_from_environment" ];
         });
+        unicode-rbnf = prev.unicode-rbnf.overridePythonAttrs (_: rec {
+          version = "2.5.2";
+          src = applicationPkgs.home-assistant.fetchFromGitHub {
+            owner = "rhasspy";
+            repo = "unicode-rbnf";
+            tag = "v${version}";
+            hash = "sha256-cOtsZv4AotnZLUrWMVjUjDkXiqzk5x5yyYQpqjLcbT0=";
+          };
+        });
       };
     }).overrideAttrs
       (old: rec {
