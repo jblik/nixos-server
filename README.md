@@ -350,8 +350,7 @@ journals when interpreting old readings.
 Home Assistant runs natively through `services.home-assistant`, enabled by
 `host.home-assistant.enable`. Nix manages the service, integration dependencies,
 base configuration and HomeKit Bridge. Pairings and credentials are managed in
-the UI and stored under `/var/lib/hass`; this directory is not yet a dedicated
-snapshotted ZFS dataset.
+the UI and stored under `/var/lib/hass` (`fast/hass`, snapshotted hourly by sanoid).
 
 Matter Server runs natively alongside Home Assistant, with persistent pairings
 under `/var/lib/private/matter-server`. In Home Assistant's Matter integration,
@@ -488,8 +487,8 @@ Saved custom credentials remain in the state directory; check Spotify after the
 upgrade because upstream's token migration can require reauthentication.
 
 Before deployment, take recoverable backups of service databases and state,
-including `/var/lib/hass` and `/var/lib/music-assistant`, which are not dedicated
-snapshotted datasets. Immich's ML container tag follows the new server version.
+including `/var/lib/music-assistant`, which is not a dedicated
+snapshotted dataset. Immich's ML container tag follows the new server version.
 Database migrations cannot be undone by switching back to an older NixOS generation.
 
 26.11 upgrades Podman to 6. Upstream recommends deploying with `nixos-rebuild boot`
