@@ -1,14 +1,15 @@
 --- a/homeassistant/components/swiss_public_transport/__init__.py
 +++ b/homeassistant/components/swiss_public_transport/__init__.py
-@@ -2,7 +2,6 @@
+@@ -2,7 +2,7 @@
  
  import logging
  
--from opendata_transport import OpendataTransport
+-from opendata_transport import OpendataTransport, OpendataTransportStationboard
++from opendata_transport import OpendataTransportStationboard
  from opendata_transport.exceptions import (
      OpendataTransportConnectionError,
      OpendataTransportError,
-@@ -36,6 +35,7 @@
+@@ -39,6 +39,7 @@
  )
  from .helper import offset_opendata, unique_id_from_config
  from .services import async_setup_services
@@ -18,7 +19,7 @@
  
 --- a/homeassistant/components/swiss_public_transport/coordinator.py
 +++ b/homeassistant/components/swiss_public_transport/coordinator.py
-@@ -39,6 +39,9 @@
+@@ -56,6 +56,9 @@
      transfers: int
      delay: int
      line: str
@@ -27,17 +28,20 @@
 +    raw: dict
  
  
- def calculate_duration_in_seconds(duration_text: str) -> int | None:
-@@ -84,7 +87,7 @@
- 
+ class DataDeparture(TypedDict):
+@@ -126,9 +129,9 @@
      @override
      async def _async_update_data(self) -> list[DataConnection]:
--        return await self.fetch_connections(limit=CONNECTIONS_COUNT)
-+        return await self.fetch_connections(limit=16)
- 
-     async def fetch_connections(self, limit: int) -> list[DataConnection]:
-         """Fetch connections using the opendata api."""
-@@ -115,8 +118,11 @@
+         if not self._drop_departed:
+-            return await self.fetch_connections(limit=CONNECTIONS_COUNT)
++            return await self.fetch_connections(limit=16)
+         connections = self._async_remaining(
+-            await self.fetch_connections(limit=CONNECTIONS_COUNT + CONNECTIONS_SPARE)
++            await self.fetch_connections(limit=16)
+         )
+         self._async_schedule_departed(connections)
+         return connections
+@@ -212,8 +215,11 @@
                  remaining_time=str(self.remaining_time(connections[i]["departure"])),
                  delay=connections[i]["delay"],
                  line=connections[i].get("line"),
@@ -52,15 +56,10 @@
  
 --- a/homeassistant/components/swiss_public_transport/sensor.py
 +++ b/homeassistant/components/swiss_public_transport/sensor.py
-@@ -131,6 +131,24 @@
-     @override
-     def native_value(self) -> StateType | datetime:
-         """Return the state of the sensor."""
-+        if self.entity_description.index >= len(self.coordinator.data):
-+            return None
-         return self.entity_description.value_fn(
-             self.coordinator.data[self.entity_description.index]
-         )
+@@ -185,3 +185,18 @@
+         if len(data) <= self.entity_description.index:
+             return None
+         return self.entity_description.value_fn(data[self.entity_description.index])
 +
 +    @property
 +    def extra_state_attributes(self):

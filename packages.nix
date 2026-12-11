@@ -41,17 +41,67 @@ final: prev: {
                 'requests.Session(multiplexed=multiplexed, disable_http3=True)'
           '';
         });
+        home-assistant-frontend = prev.home-assistant-frontend.overridePythonAttrs (_: rec {
+          version = "20261125.5";
+          src = prev.fetchPypi {
+            format = "wheel";
+            pname = "home_assistant_frontend";
+            inherit version;
+            dist = "py3";
+            python = "py3";
+            hash = "sha256-qSawQxjYoIaoaJL2ymm4Hg2MrXDyQIzuszA76GttG3Q=";
+          };
+        });
+        home-assistant-intents = prev.home-assistant-intents.overridePythonAttrs (_: rec {
+          version = "2026.12.1";
+          src = applicationPkgs.home-assistant.fetchFromGitHub {
+            owner = "home-assistant";
+            repo = "intents-package";
+            tag = version;
+            fetchSubmodules = true;
+            hash = "sha256-l/7ADcNtjytbF7kLrBjAR4Wn6cI/8XNQ5v8bPRn6JMw=";
+          };
+        });
         niquests = prev.niquests.overridePythonAttrs (old: {
           # The proxy test resolves an external hostname inside the network sandbox.
           disabledTests = (old.disabledTests or [ ]) ++ [ "test_use_proxy_from_environment" ];
         });
       };
     }).overrideAttrs
-      (old: {
-        patches = (old.patches or [ ]) ++ [ ./modules/services/home-assistant/transport.patch ];
+      (old: rec {
+        version = "2026.12.2";
+        src = applicationPkgs.home-assistant.fetchFromGitHub {
+          owner = "home-assistant";
+          repo = "core";
+          tag = version;
+          hash = "sha256-UjdTBNb6KIELFHvDXJpu2EZuXNJU+Q3036s6MO2KBGM=";
+        };
+        sdist = applicationPkgs.home-assistant.python314Packages.fetchPypi {
+          inherit (old) pname;
+          inherit version;
+          hash = "sha256-njEyEe2n9sUbglUNEyoiVW3rQQ23y55XJ6c2Kijf5Rc=";
+        };
+        # meteorjson is not yet in nixos-26.11; HA still imports orjson directly.
+        pythonRemoveDeps = (old.pythonRemoveDeps or [ ]) ++ [
+          "meteorjson"
+          "meteorjson-orjson"
+        ];
+        patches =
+          builtins.filter (
+            p:
+            !(builtins.elem (p.name or "") [
+              "aiobotocore-3.10-compat.patch"
+              "anthropic-translation-entry_name.patch"
+              "lamarzocco-translation_name.patch"
+            ])
+          ) (old.patches or [ ])
+          ++ [ ./modules/services/home-assistant/transport.patch ];
         postPatch = (old.postPatch or "") + ''
           cp ${./modules/services/home-assistant/transport.py} homeassistant/components/swiss_public_transport/transport.py
         '';
+        meta = old.meta // {
+          changelog = "https://github.com/home-assistant/core/releases/tag/${version}";
+        };
       });
   home-assistant-custom-components =
     applicationPkgs.home-assistant.home-assistant-custom-components.extend
