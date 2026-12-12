@@ -184,7 +184,8 @@
     {
       "matchDepNames": [
         "server-dashboard",
-        "habit-tracker-api"
+        "habit-tracker-api",
+        "nix-darwin-config"
       ],
       "automerge": true,
       "automergeType": "branch",
