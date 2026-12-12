@@ -46,17 +46,17 @@
     "nix-darwin-config": {
       "flake": false,
       "locked": {
-        "lastModified": 1797078902,
-        "narHash": "sha256-ij+5m3TXKuIFmCLfC5v6ZwzWYi3K5gbV9iKK8asA31k=",
+        "lastModified": 1797081522,
+        "narHash": "sha256-K2MWLzMApZvOcD9F70BswGAzBFNafm3D3G3du5ZAc50=",
         "ref": "master",
-        "rev": "b4b2735aab9579f97a2830f620e50bbb47037741",
-        "revCount": 789,
+        "rev": "db3767bdce49237291332e01d2de9c9ec9c43bfa",
+        "revCount": 790,
         "type": "git",
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git"
       },
       "original": {
         "ref": "master",
-        "rev": "b4b2735aab9579f97a2830f620e50bbb47037741",
+        "rev": "db3767bdce49237291332e01d2de9c9ec9c43bfa",
         "type": "git",
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git"
       }
