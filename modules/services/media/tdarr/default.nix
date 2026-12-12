@@ -32,9 +32,9 @@ in
       nodes = {
         main = {
           startPaused = true;
-          workers.transcodeCPU = 0;
+          workers.transcodeCPU = 1;
           workers.healthcheckCPU = 0;
-          workers.transcodeGPU = 1;
+          workers.transcodeGPU = 0;
           workers.healthcheckGPU = 1;
         };
       };
@@ -44,9 +44,6 @@ in
     # refuses to manage anything under it (unsafe path transition from the tdarr-owned parent).
     systemd.tmpfiles.rules = [
       "d ${config.services.tdarr.dataDir}/nodes 0750 ${config.services.tdarr.user} users -"
-      "d ${config.services.tdarr.dataDir}/server/server/Tdarr/Plugins/Local 0750 ${config.services.tdarr.user} users -"
-      # Copied rather than symlinked so the server never serves a dangling store path after GC.
-      "C+ ${config.services.tdarr.dataDir}/server/server/Tdarr/Plugins/Local/Tdarr_Plugin_nxsv_GPU_Cleanup.js - - - - ${cleanupPlugin}"
     ];
 
     # The Tdarr module only lets it write to its own state; it has to replace
@@ -79,6 +76,11 @@ in
       # The node installs plugin deps (e.g. axios) with pnpm, which keeps its store in
       # $HOME; the user's home (dataDir) is read-only under ProtectSystem=strict.
       {
+        # Copied in preStart rather than tmpfiles so it runs as the tdarr user and
+        # restarts tdarr-server whenever the plugin changes.
+        tdarr-server.preStart = lib.mkAfter ''
+          ${pkgs.coreutils}/bin/install -Dm0644 ${cleanupPlugin} ${config.services.tdarr.dataDir}/server/server/Tdarr/Plugins/Local/Tdarr_Plugin_nxsv_GPU_Cleanup.js
+        '';
         tdarr-node-main = {
           requires = [
             "radarr.service"
