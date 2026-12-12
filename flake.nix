@@ -30,7 +30,7 @@
     nixpkgs-radarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-redis.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-sabnzbd.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixos-26.11
+    nixpkgs-sendspin.url = "github:NixOS/nixpkgs/66c57d8321982360dbdfea29dc7815778ae28b97"; # renovate-ref=nixos-26.11
     nixpkgs-sonarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-speedtest.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-tailscale.url = "github:NixOS/nixpkgs/c8885d2a398f53541d10ffc942829889bb43c941"; # renovate-ref=nixos-26.11
