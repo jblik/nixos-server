@@ -94,7 +94,7 @@ in
         "/mnt/parity1/snapraid.parity"
       ];
 
-      spinDownSeconds = 900; # idle spin-down (HDDs only)
+      spinDownSeconds = 1800; # idle spin-down (HDDs only)
     };
 
     sensors = {
