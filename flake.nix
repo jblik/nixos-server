@@ -44,6 +44,14 @@
       url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=master&rev=bc1863ebf26aa43c6bb68e2f3c4612ee5dc3e241";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    home-manager = {
+      url = "github:nix-community/home-manager/2020811f261f0a8257e5da64fcff740fb11e6b2e"; # renovate-ref=release-26.11
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nix-darwin-config = {
+      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git?ref=master&rev=051e0cb25a0da5672f1b67ed6cb4c8a1e867f1bd";
+      flake = false;
+    };
     sops-nix = {
       url = "github:Mic92/sops-nix/c60841d57ffe90c58b845298e873b63cca15afdd"; # renovate-ref=master
       inputs.nixpkgs.follows = "nixpkgs";
@@ -96,6 +104,7 @@
               nixpkgs.overlays = [ overlay ];
               system.configurationRevision = self.rev or self.dirtyRev or null;
             }
+            inputs.home-manager.nixosModules.home-manager
             ./modules
             hostPath
           ];
