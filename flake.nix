@@ -49,7 +49,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-darwin-config = {
-      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git?ref=master&rev=db3767bdce49237291332e01d2de9c9ec9c43bfa";
+      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git?ref=master&rev=e383d7a3b0b4717b04e6ea191e83ac4fd11106df";
       flake = false;
     };
     sops-nix = {
