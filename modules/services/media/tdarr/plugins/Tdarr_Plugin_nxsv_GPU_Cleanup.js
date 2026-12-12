@@ -1,6 +1,6 @@
 // tdarrSkipTest
-const ENABLE_GPU_TRANSCODE = false;
-const ENABLE_CPU_TRANSCODE = true;
+const ENABLE_GPU_TRANSCODE = true;
+const ENABLE_CPU_TRANSCODE = false;
 
 const details = () => ({
     id: 'Tdarr_Plugin_nxsv_GPU_Cleanup',
@@ -10,8 +10,8 @@ const details = () => ({
     Operation: 'Transcode',
     Description: `Keeps one audio track each for the original language, English and
     undefined, removes subtitles and images, and orders video before audio in one pass.
-    Encodes non-HEVC video with 10-bit CPU x265 (NVENC branch disabled). HEVC is copied.`,
-    Version: '1.3',
+    Encodes non-HEVC video with 10-bit NVENC (CPU x265 branch disabled). HEVC is copied.`,
+    Version: '1.4',
     Tags: 'pre-processing,configurable',
     Inputs: [
         {

@@ -32,9 +32,9 @@ in
       nodes = {
         main = {
           startPaused = true;
-          workers.transcodeCPU = 1;
+          workers.transcodeCPU = 0;
           workers.healthcheckCPU = 0;
-          workers.transcodeGPU = 0;
+          workers.transcodeGPU = 1;
           workers.healthcheckGPU = 1;
         };
       };
