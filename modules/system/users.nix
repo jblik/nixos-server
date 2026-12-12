@@ -15,7 +15,6 @@
     ];
   };
 
-  # Deploys pass the password with `nixos-rebuild --ask-sudo-password` (README).
   security.sudo.wheelNeedsPassword = true;
 
   environment.systemPackages = with pkgs; [

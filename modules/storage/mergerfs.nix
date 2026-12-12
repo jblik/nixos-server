@@ -4,14 +4,6 @@
   pkgs,
   ...
 }:
-# Bulk tier, part 1: union the per-disk filesystems into one tree.
-#
-# Each data disk is its own XFS filesystem mounted at /mnt/diskN. mergerfs presents
-# them as a single directory at `host.storage.bulkMount`, so services see one big
-# filesystem while the disks stay independent — mixed sizes, add one whenever, spin
-# down separately, and losing a disk loses only that disk's files.
-#
-# Parity is a separate concern, handled in snapraid.nix.
 let
   cfg = config.host.storage;
   branches = lib.attrValues cfg.dataDisks;

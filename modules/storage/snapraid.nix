@@ -1,14 +1,4 @@
 { config, lib, ... }:
-# Bulk tier, part 2: parity.
-#
-# SnapRAID computes parity across the data disks on a schedule, so a failed disk
-# can be rebuilt. Two things to keep in mind:
-#
-#   * Parity is point-in-time. Anything written since the last sync is unprotected
-#     until the next one. Fine for media; useless for databases — which is exactly
-#     why databases live on the ZFS tier instead.
-#   * `snapraid sync` propagates deletions. This is NOT a backup. It survives a
-#     disk dying, not a mistake.
 let
   cfg = config.host.storage;
   hasDisks = cfg.dataDisks != { };
@@ -35,9 +25,6 @@ in
       sync.interval = cfg.syncInterval;
       scrub = {
         interval = cfg.scrubInterval;
-        # Verify 12% of the array per run, never re-checking data scrubbed in the
-        # last 10 days: the whole array gets covered roughly monthly. Scrubbing is
-        # what turns silent corruption into a warning instead of a failed restore.
         plan = 12;
         olderThan = 10;
       };
