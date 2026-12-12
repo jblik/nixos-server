@@ -2,7 +2,7 @@
   description = "NixOS home server (storage array, media stack, local AI)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/66c57d8321982360dbdfea29dc7815778ae28b97"; # renovate-ref=nixos-26.11
+    nixpkgs.url = "github:NixOS/nixpkgs/ff8c1669a92f2e940794464130164ea73ed8c9a6"; # renovate-ref=nixos-26.11
 
     nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
     nixpkgs-bazarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
