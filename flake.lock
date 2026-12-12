@@ -22,6 +22,45 @@
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git"
       }
     },
+    "home-manager": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796789813,
+        "narHash": "sha256-xM7h7yqLkcKaEeRxS8BCQp1h+CJFV/e7UpSgYVuA8jc=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "2020811f261f0a8257e5da64fcff740fb11e6b2e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "2020811f261f0a8257e5da64fcff740fb11e6b2e",
+        "type": "github"
+      }
+    },
+    "nix-darwin-config": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797075053,
+        "narHash": "sha256-JEPADGMgAyMfjNgCpwg6gLcevieyAuz0k6hD+XHmwSg=",
+        "ref": "master",
+        "rev": "bb089c6c091861be5153559853cee4d8acb09f0c",
+        "revCount": 787,
+        "type": "git",
+        "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git"
+      },
+      "original": {
+        "ref": "master",
+        "rev": "bb089c6c091861be5153559853cee4d8acb09f0c",
+        "type": "git",
+        "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/nix-darwin.git"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796759870,
@@ -537,6 +576,8 @@
     "root": {
       "inputs": {
         "habit-tracker-api": "habit-tracker-api",
+        "home-manager": "home-manager",
+        "nix-darwin-config": "nix-darwin-config",
         "nixpkgs": "nixpkgs",
         "nixpkgs-alertmanager": "nixpkgs-alertmanager",
         "nixpkgs-bazarr": "nixpkgs-bazarr",
