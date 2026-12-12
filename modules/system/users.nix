@@ -24,6 +24,7 @@
     htop
     nvtopPackages.nvidia # GPU monitoring
     pciutils # lspci
+    tmux
     vim
   ];
 }
