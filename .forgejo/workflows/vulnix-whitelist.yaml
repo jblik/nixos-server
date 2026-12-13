@@ -10,7 +10,7 @@ jobs:
       github.event.issue.pull_request == null &&
       github.event.issue.title == 'Security: Active vulnix CVEs' &&
       github.event.comment.user.login == 'jblik' &&
-      contains(github.event.comment.body, '/whitelist ')
+      (contains(github.event.comment.body, '/whitelist ') || contains(github.event.comment.body, '/unwhitelist '))
     runs-on: nixos
     steps:
       - name: Checkout repository

@@ -32,6 +32,22 @@ def parse_commands(text: str) -> list[dict]:
     commands: list[dict] = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
+        if line.startswith("/unwhitelist "):
+            rest = line[len("/unwhitelist ") :].strip()
+            tokens = rest.split()
+            if not tokens:
+                continue
+            pkg = tokens[0]
+            if not PKG_RE.match(pkg):
+                raise ValueError(f"Invalid package name: {pkg!r}")
+            cves: list[str] = []
+            for tok in tokens[1:]:
+                if not CVE_RE.match(tok):
+                    raise ValueError(f"Invalid CVE ID in /unwhitelist: {tok!r}")
+                cves.append(tok.upper())
+            commands.append({"action": "remove", "pkg": pkg, "cves": sorted(set(cves))})
+            continue
+
         if not line.startswith("/whitelist "):
             continue
         rest = line[len("/whitelist ") :].strip()
@@ -53,7 +69,7 @@ def parse_commands(text: str) -> list[dict]:
         if not PKG_RE.match(pkg):
             raise ValueError(f"Invalid package name: {pkg!r}")
 
-        cves: list[str] = []
+        cves = []
         until = default_until()
         reason_parts: list[str] = []
 
@@ -76,6 +92,7 @@ def parse_commands(text: str) -> list[dict]:
 
         commands.append(
             {
+                "action": "add",
                 "pkg": pkg,
                 "cves": sorted(set(cves)),
                 "until": until,
@@ -175,6 +192,29 @@ def apply_commands(entries: dict[str, dict], commands: list[dict]) -> list[str]:
     applied: list[str] = []
     for cmd in commands:
         pkg = cmd["pkg"]
+        if cmd["action"] == "remove":
+            if pkg not in entries:
+                applied.append(f"`{pkg}` was not in the whitelist.")
+                continue
+            rm_cves = cmd["cves"]
+            if not rm_cves:
+                del entries[pkg]
+                applied.append(f"Removed `{pkg}` from whitelist.")
+                continue
+            existing_cves = entries[pkg].get("cve") or []
+            if not existing_cves:
+                raise ValueError(
+                    f"`{pkg}` whitelists all CVEs; use `/unwhitelist {pkg}` to remove the entry."
+                )
+            remaining = [c for c in existing_cves if c not in set(rm_cves)]
+            if remaining:
+                entries[pkg]["cve"] = remaining
+                applied.append(f"Removed {', '.join(rm_cves)} from `{pkg}`.")
+            else:
+                del entries[pkg]
+                applied.append(f"Removed `{pkg}` from whitelist (no CVEs remaining).")
+            continue
+
         new_cves = cmd["cves"]
         until = cmd["until"]
         comment = cmd["comment"]
@@ -202,7 +242,7 @@ def apply_commands(entries: dict[str, dict], commands: list[dict]) -> list[str]:
             }
 
         scope = ", ".join(new_cves) if new_cves else "all CVEs"
-        applied.append(f"`{pkg}` ({scope}, until `{until}`): {comment}")
+        applied.append(f"Whitelisted `{pkg}` ({scope}, until `{until}`): {comment}")
     return applied
 
 
@@ -214,7 +254,7 @@ def main() -> int:
 
     commands = parse_commands(args.comment)
     if not commands:
-        print("No valid /whitelist commands found in comment.", file=sys.stderr)
+        print("No valid /whitelist or /unwhitelist commands found in comment.", file=sys.stderr)
         return 1
 
     path = Path(args.whitelist)

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -49,7 +50,29 @@ def run_vulnix(whitelist_path: str | None) -> list[dict]:
     return data
 
 
-def format_issue_body(findings: list[dict]) -> str:
+def load_whitelist_entries(whitelist_path: str | None) -> list[tuple[str, str, str, str]]:
+    if not whitelist_path or not Path(whitelist_path).is_file():
+        return []
+    raw = tomllib.loads(Path(whitelist_path).read_text(encoding="utf-8"))
+    rows: list[tuple[str, str, str, str]] = []
+    for pkg, val in raw.items():
+        if not isinstance(val, dict):
+            continue
+        cve_val = val.get("cve")
+        if isinstance(cve_val, list) and cve_val:
+            cves = ", ".join(str(c) for c in cve_val)
+        elif isinstance(cve_val, str) and cve_val:
+            cves = cve_val
+        else:
+            cves = "_all_"
+        until = str(val.get("until") or "—")
+        comment_val = val.get("comment") or ""
+        comment = "; ".join(str(c) for c in comment_val) if isinstance(comment_val, list) else str(comment_val)
+        rows.append((pkg, cves, until, comment.replace("|", "\\|")))
+    return rows
+
+
+def format_issue_body(findings: list[dict], whitelist_path: str | None = None) -> str:
     rows: list[tuple[float, str, str, list[str]]] = []
     for item in findings:
         cves = [str(c) for c in (item.get("affected_by") or [])]
@@ -84,14 +107,33 @@ def format_issue_body(findings: list[dict]) -> str:
     if len(rows) > 100:
         lines.append(f"\n_... and {len(rows) - 100} more derivations._")
 
+    wl_rows = load_whitelist_entries(whitelist_path)
+    if wl_rows:
+        lines.extend(
+            [
+                "",
+                f"<details><summary>Current whitelist ({len(wl_rows)} entries)</summary>",
+                "",
+                "| Package | CVEs | Until | Reason |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+        for pkg, cves, until, comment in wl_rows:
+            lines.append(f"| `{pkg}` | {cves} | `{until}` | {comment} |")
+        lines.extend(["", "</details>"])
+
     lines.extend(
         [
             "",
-            "To whitelist false positives or accepted risks, comment on this issue (one or more lines):",
-            "```",
-            "/whitelist <pkg> [CVE-YYYY-NNNNN ...] [until=YYYY-MM-DD] -- <reason>",
-            "```",
-            "Examples: `/whitelist ffmpeg -- trusted media only` or `/whitelist cups CVE-2026-107885 -- cupsd not running`.",
+            "### Managing the whitelist",
+            "",
+            "Comment on this issue (one command per line; multiple lines supported):",
+            "- **Add / update:** `/whitelist <pkg> [CVE-YYYY-NNNNN ...] [until=YYYY-MM-DD] -- <reason>`",
+            "  - Omit CVEs to whitelist all CVEs for `<pkg>`. `until` defaults to 180 days from today.",
+            "  - Examples: `/whitelist ffmpeg -- trusted media only` or `/whitelist cups CVE-2026-107885 -- cupsd not running`",
+            "- **Remove:** `/unwhitelist <pkg> [CVE-YYYY-NNNNN ...]`",
+            "  - Omit CVEs to remove the entire `<pkg>` entry, or list specific CVE IDs to remove only those.",
+            "  - Examples: `/unwhitelist ffmpeg` or `/unwhitelist cups CVE-2026-107885`",
         ]
     )
     return "\n".join(lines)
@@ -143,7 +185,7 @@ def main() -> None:
             print("No active CVEs found.")
         return
 
-    body = format_issue_body(findings)
+    body = format_issue_body(findings, whitelist_path)
     if existing is None:
         created = forgejo_request(
             api_url,

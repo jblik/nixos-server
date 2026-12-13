@@ -73,7 +73,7 @@ python3 .forgejo/scripts/pin_package.py unpin <attr>
 
 - **PRs:** Forgejo CI diffs `vulnix` findings between `master` and the PR and includes newly introduced/resolved CVEs in the review.
 - **Continuous:** `vulnix-scan.timer` runs daily at `04:00` on the server and maintains a single Forgejo issue (`Security: Active vulnix CVEs`), closing it automatically when 0 unwhitelisted CVEs remain.
-- **Whitelisting false positives:** comment `/whitelist <pkg> [CVE-...] [until=YYYY-MM-DD] -- <reason>` on the Forgejo issue (or edit `vulnix-whitelist.toml` directly).
+- **Managing the whitelist:** comment `/whitelist <pkg> [CVE-...] [until=YYYY-MM-DD] -- <reason>` or `/unwhitelist <pkg> [CVE-...]` on the Forgejo issue (instructions and active entries are shown in the issue body).
 
 ## Useful Commands
 
