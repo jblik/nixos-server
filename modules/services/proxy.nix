@@ -82,13 +82,11 @@ in
         dnsProvider = "cloudflare";
         environmentFile = config.sops.templates."cloudflare.env".path;
 
-        # todo: check this
         # The network drops DNS to Cloudflare's authoritative nameservers, so check
         # propagation through Cloudflare's public resolver instead.
-        extraLegoFlags = [
-          "--dns.propagation.disable-ans"
-          "--dns.resolvers=1.1.1.1:${toString config.host.networking.dnsPort}"
-        ];
+        dnsAuthoritativePropagationCheck = false;
+        dnsRecursivePropagationCheck = true;
+        dnsResolver = "1.1.1.1:${toString config.host.networking.dnsPort}";
       };
       certs.${internalDomain} = {
         domain = "*.${internalDomain}";
