@@ -37,7 +37,7 @@ let
       payload="$(cat)"
       event="$(jq -r '.hookEventName // ""' <<< "$payload")"
 
-      if [[ "''${AGY_UNATTENDED:-0}" != "1" ]]; then
+      if [[ "''${AGY_UNATTENDED:-1}" == "0" ]]; then
         case "$event" in
           PreToolUse)
             tool="$(jq -r '.toolCall.name // ""' <<< "$payload")"
@@ -60,6 +60,10 @@ let
       }
 
       case "$event" in
+        SessionStart)
+          printf '{"injectSteps":[{"systemMessage":{"systemMessage":"This session is running headless and unattended on nixos-server (detached tmux over SSH). Read and follow the unattended-tasks skill (~/.gemini/config/skills/unattended-tasks/SKILL.md) for this session."}}]}\n'
+          ;;
+
         PreToolUse)
           tool="$(jq -r '.toolCall.name // ""' <<< "$payload")"
           if [[ "$tool" == "ask_question" ]]; then
@@ -163,6 +167,13 @@ let
 
   hooksJson = builtins.toJSON {
     unattended-notifier = {
+      SessionStart = [
+        {
+          type = "command";
+          command = "${unattended-notify}/bin/agy-unattended-notify";
+          timeout = 10;
+        }
+      ];
       PreToolUse = [
         {
           matcher = "ask_question|run_command";
@@ -196,7 +207,7 @@ let
 
     # Unattended Task Workflow (nixos-server)
 
-    This session is running headless on `nixos-server` (typically inside `tmux` over SSH with `AGY_UNATTENDED=1`). Lifecycle hooks and a background quota timer automatically send Home Assistant push notifications to the user's phone when approval is needed, when the session stops, or when model quota reaches 0%.
+    This session is running headless on `nixos-server` (detached `tmux` over SSH). Lifecycle hooks and a background quota timer automatically send Home Assistant push notifications to the user's phone when approval is needed, when the session stops, or when model quota reaches 0% or resets.
 
     Follow these rules during unattended runs:
 
@@ -254,6 +265,9 @@ in
       ai-notify
       pkgs.jq
     ];
+
+    # Keep jblik's systemd user manager (and agy-quota-watch.timer) running after SSH logout.
+    users.users.jblik.linger = true;
 
     home-manager.users.jblik = {
       home.file = {
