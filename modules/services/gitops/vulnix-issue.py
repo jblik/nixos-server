@@ -87,7 +87,11 @@ def format_issue_body(findings: list[dict]) -> str:
     lines.extend(
         [
             "",
-            "To suppress false positives or accepted risks, add an entry with an `until` date to `vulnix-whitelist.toml`.",
+            "To whitelist false positives or accepted risks, comment on this issue (one or more lines):",
+            "```",
+            "/whitelist <pkg> [CVE-YYYY-NNNNN ...] [until=YYYY-MM-DD] -- <reason>",
+            "```",
+            "Examples: `/whitelist ffmpeg -- trusted media only` or `/whitelist cups CVE-2026-107885 -- cupsd not running`.",
         ]
     )
     return "\n".join(lines)

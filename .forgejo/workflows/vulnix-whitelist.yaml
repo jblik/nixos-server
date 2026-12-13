@@ -1,0 +1,62 @@
+name: Vulnix Issue Whitelist Command
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  handle-whitelist-command:
+    if: >-
+      github.event.issue.pull_request == null &&
+      github.event.issue.title == 'Security: Active vulnix CVEs' &&
+      github.event.comment.user.login == 'jblik' &&
+      contains(github.event.comment.body, '/whitelist ')
+    runs-on: nixos
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Apply /whitelist command
+        env:
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          FORGEJO_API_URL: https://git.steenblik.ch/api/v1
+        run: |
+          set -euo pipefail
+          git fetch origin master
+          git checkout -B master origin/master
+
+          if ! summary=$(python3 .forgejo/scripts/whitelist_cve.py --comment "$COMMENT_BODY" 2>&1); then
+            msg="Failed to apply \`/whitelist\`:
+          \`\`\`
+          $summary
+          \`\`\`"
+            curl -fsSL -X POST \
+              -H "Authorization: token $REVIEWER_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$(python3 -c 'import json,sys; print(json.dumps({"body": sys.argv[1]}))' "$msg")" \
+              "$FORGEJO_API_URL/repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments" >/dev/null
+            exit 1
+          fi
+
+          if git diff --quiet vulnix-whitelist.toml; then
+            msg="No changes needed — already whitelisted."
+          else
+            git config user.name "renovate-bot"
+            git config user.email "renovate@steenblik.ch"
+            git add vulnix-whitelist.toml
+            git commit -m "chore(security): update vulnix whitelist from issue #$ISSUE_NUMBER"
+            git push "ssh://forgejo@git.steenblik.ch:2222/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/master"
+            msg="Updated \`vulnix-whitelist.toml\` on \`master\` (will apply on next \`vulnix-scan\` run):
+          $summary"
+          fi
+
+          curl -fsSL -X POST \
+            -H "Authorization: token $REVIEWER_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$(python3 -c 'import json,sys; print(json.dumps({"body": sys.argv[1]}))' "$msg")" \
+            "$FORGEJO_API_URL/repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments" >/dev/null
