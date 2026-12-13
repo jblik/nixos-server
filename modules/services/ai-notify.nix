@@ -109,13 +109,19 @@ let
       pkgs.procps
     ];
     text = ''
-      pgrep -x agy >/dev/null || exit 0
+      state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/agy-quota-watch"
+      has_exhausted=0
+      if [[ -d "$state_dir" ]] && compgen -G "$state_dir/*" >/dev/null; then
+        has_exhausted=1
+      fi
+      if ! pgrep -x agy >/dev/null && [[ "$has_exhausted" == "0" ]]; then
+        exit 0
+      fi
 
       usage_json="$(agy -p "/usage" --output-format json 2>/dev/null || true)"
       [[ -z "$usage_json" ]] && exit 0
       [[ "$(jq -r '.status // ""' <<< "$usage_json")" == "SUCCESS" ]] || exit 0
 
-      state_dir="''${XDG_RUNTIME_DIR:-/tmp}/agy-quota-watch"
       mkdir -p "$state_dir"
 
       while IFS=$'\t' read -r id group name frac reset_time; do
@@ -132,8 +138,11 @@ let
             ai-notify "Antigravity: quota exhausted" \
               "$(printf '%s — %s: 0%% remaining.\nResets: %s' "$group" "$name" "$reset_local")"
           fi
-        else
+        elif [[ -f "$marker" ]]; then
           rm -f "$marker"
+          pct="$(jq -rn --argjson f "$frac" '($f * 100) | floor')"
+          ai-notify "Antigravity: quota reset" \
+            "$(printf '%s — %s is available again (%s%% remaining).' "$group" "$name" "$pct")"
         fi
       done < <(
         jq -r '
