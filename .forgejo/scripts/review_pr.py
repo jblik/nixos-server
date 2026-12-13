@@ -109,6 +109,21 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "grep_repo",
+            "description": "Search repository files for a regex pattern using git grep.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pattern": {"type": "string", "description": "Regular expression pattern to search for."},
+                    "path": {"type": "string", "description": "Optional relative file/directory path to scope the search."},
+                },
+                "required": ["pattern"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "fetch_url",
             "description": "Fetch a public HTTP/HTTPS URL (e.g. release notes or GitHub compare pages).",
             "parameters": {
@@ -129,13 +144,13 @@ The NixOS system derivation (`nixosConfigurations.nixos-server.config.system.bui
 Review the PR title, Renovate release notes, and git diff. Use the provided read-only tools if you need to inspect Nix modules, package definitions, or upstream release notes.
 
 Assess:
-1. Breaking changes, removed/renamed NixOS options, database migrations, or service config incompatibilities.
-2. Security or supply-chain anomalies (unexpected source URLs, suspicious changes).
+1. Breaking changes, removed/renamed NixOS options, database migrations, or service config incompatibilities. When the closure diff shows major version bumps, use `grep_repo` to check `modules/` and `packages.nix` for custom CLI flags (`extraLegoFlags`, `extraFlags`, `extraSetFlags`, `extraConfig`), patches, or overrides referencing those packages, and check upstream release notes via `fetch_url` if needed.
+2. Security or supply-chain anomalies (unexpected source URLs, suspicious changes, or newly introduced CVEs in the vulnix diff).
 3. Existing PR discussion (comments, reviews, and inline review threads): respect any unresolved human concerns or requested changes; do not mark `mergeable: true` if a human flagged an unresolved issue.
 4. Whether the update is safe to merge (`mergeable`) and its risk level:
    - "low": routine patch/minor update or hash/lockfile bump with no breaking changes.
    - "medium": notable minor/feature update or flake bump with minor config/behavior notes, still safe to merge.
-   - "high": major version bump, breaking changes, migration steps, or high-impact core service changes needing manual human review.
+   - "high": major version bump, breaking changes, newly introduced CVEs, migration steps, or high-impact core service changes needing manual human review.
 
 Respond with ONLY a JSON object matching this schema:
 {
@@ -252,6 +267,28 @@ def tool_fetch_url(args: dict) -> str:
     return text
 
 
+def tool_grep_repo(args: dict) -> str:
+    pattern = str(args.get("pattern") or "").strip()
+    if not pattern:
+        return "error: pattern is required"
+    cmd = ["grep", "-n", "-I", "-E", "--", pattern]
+    path = args.get("path")
+    if path:
+        resolved = resolve_repo_path(str(path))
+        cmd.append(str(resolved.relative_to(REPO_ROOT)))
+    proc = subprocess.run(
+        ["git", *cmd],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if proc.returncode == 1:
+        return "(no matches)"
+    output = proc.stdout if proc.returncode == 0 else f"exit {proc.returncode}: {proc.stderr}"
+    return truncate(output, MAX_TOOL_OUTPUT)
+
+
 def execute_tool(name: str, args: dict, base_ref: str) -> str:
     try:
         if name == "read_file":
@@ -262,6 +299,8 @@ def execute_tool(name: str, args: dict, base_ref: str) -> str:
             return tool_git_diff(args, base_ref)
         if name == "git_log":
             return tool_git_log(args)
+        if name == "grep_repo":
+            return tool_grep_repo(args)
         if name == "fetch_url":
             return tool_fetch_url(args)
         return f"error: unknown tool {name}"
@@ -787,6 +826,115 @@ def format_package_updates_markdown(changed_packages: list[dict], collapsible: b
     return "\n".join(lines)
 
 
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+CLOSURE_LINE_RE = re.compile(r"^([^:\s]+):\s+(.+?)\s+→\s+([^,]+?)(?:,\s*(.*))?$")
+
+
+def parse_closure_diff(raw_text: str) -> dict:
+    major_bumps: list[dict] = []
+    other_bumps: list[dict] = []
+    added: list[dict] = []
+    removed: list[dict] = []
+
+    for raw_line in raw_text.splitlines():
+        line = ANSI_RE.sub("", raw_line).strip()
+        if not line:
+            continue
+        match = CLOSURE_LINE_RE.match(line)
+        if not match:
+            continue
+        name, old_ver, new_ver, size = (
+            match.group(1),
+            match.group(2).strip(),
+            match.group(3).strip(),
+            (match.group(4) or "").strip(),
+        )
+        entry = {"name": name, "old": old_ver, "new": new_ver, "size": size}
+        if old_ver == "∅":
+            added.append(entry)
+        elif new_ver == "∅":
+            removed.append(entry)
+        else:
+            old_t = version_tuple(old_ver.split(",")[0].strip())
+            new_t = version_tuple(new_ver.split(",")[0].strip())
+            if old_t and new_t and new_t[0] != old_t[0]:
+                major_bumps.append(entry)
+            else:
+                other_bumps.append(entry)
+
+    return {
+        "major_bumps": major_bumps,
+        "other_bumps": other_bumps,
+        "added": added,
+        "removed": removed,
+    }
+
+
+def format_closure_diff_prompt(diff: dict) -> str:
+    major = diff["major_bumps"]
+    other = diff["other_bumps"]
+    added = diff["added"]
+    removed = diff["removed"]
+    if not (major or other or added or removed):
+        return ""
+
+    lines = [
+        f"System Closure Diff (`nix store diff-closures`): "
+        f"{len(major)} major bump(s), {len(other)} other version change(s), "
+        f"{len(added)} added, {len(removed)} removed."
+    ]
+    if major:
+        lines.append("\nMajor Version Bumps (inspect modules/ for custom flags, patches, or breaking changes):")
+        for item in major:
+            lines.append(f"- `{item['name']}`: `{item['old']}` → `{item['new']}`")
+    if other:
+        lines.append("\nOther Version Changes (first 60):")
+        for item in other[:60]:
+            lines.append(f"- `{item['name']}`: `{item['old']}` → `{item['new']}`")
+        if len(other) > 60:
+            lines.append(f"- ... and {len(other) - 60} more")
+    if added:
+        lines.append(f"\nAdded ({len(added)}, first 20): " + ", ".join(f"`{x['name']} {x['new']}`" for x in added[:20]))
+    if removed:
+        lines.append(f"\nRemoved ({len(removed)}, first 20): " + ", ".join(f"`{x['name']} {x['old']}`" for x in removed[:20]))
+    return truncate("\n".join(lines), 10_000)
+
+
+def format_closure_diff_comment(diff: dict) -> str:
+    major = diff["major_bumps"]
+    other = diff["other_bumps"]
+    added = diff["added"]
+    removed = diff["removed"]
+    if not (major or other or added or removed):
+        return ""
+
+    summary = (
+        f"System closure diff ({len(major)} major, {len(other)} minor/patch, "
+        f"+{len(added)} / -{len(removed)})"
+    )
+    lines = [f"<details><summary>{summary}</summary>", ""]
+    if major:
+        lines.extend(["**Major version bumps:**", ""])
+        for item in major:
+            lines.append(f"- `{item['name']}`: `{item['old']}` → `{item['new']}`")
+        lines.append("")
+    if other:
+        lines.extend(["**Other version changes:**", ""])
+        for item in other[:80]:
+            lines.append(f"- `{item['name']}`: `{item['old']}` → `{item['new']}`")
+        if len(other) > 80:
+            lines.append(f"- _... and {len(other) - 80} more_")
+        lines.append("")
+    if added:
+        lines.append(f"**Added ({len(added)}):** " + ", ".join(f"`{x['name']}`" for x in added[:30]))
+        lines.append("")
+    if removed:
+        lines.append(f"**Removed ({len(removed)}):** " + ", ".join(f"`{x['name']}`" for x in removed[:30]))
+        lines.append("")
+    lines.append("</details>")
+    return "\n".join(lines)
+
+
 def inspect_nixpkgs_updates(base_rev: str) -> dict:
     changed_files = get_changed_files(base_rev)
     if "flake.nix" not in changed_files and "flake.lock" not in changed_files:
@@ -800,7 +948,7 @@ def inspect_nixpkgs_updates(base_rev: str) -> dict:
 
     changed_inputs = get_changed_flake_inputs(base_rev)
     pin_only = is_nixpkgs_pin_only(changed_files, changed_inputs)
-    if not any(name.startswith(("nixpkgs-", "unstable-")) for name in changed_inputs):
+    if not any(name == "nixpkgs" or name.startswith(("nixpkgs-", "unstable-")) for name in changed_inputs):
         return {
             "is_pin_only": False,
             "changed_inputs": changed_inputs,
@@ -1054,15 +1202,18 @@ def run_review_agent(
     body: str,
     base_ref: str,
     package_updates_prompt: str = "",
+    closure_diff_prompt: str = "",
     pr_discussion_prompt: str = "",
 ) -> dict:
     diff = truncate(run_git(["diff", f"origin/{base_ref}...HEAD"]), MAX_INITIAL_DIFF)
     parts = [
         f"PR Title: {title}",
-        "NixOS System Build: PASSED (`nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link`)",
+        "NixOS System Build & Checks: PASSED (`cli-flags` + `nixosConfigurations.nixos-server.config.system.build.toplevel`)",
     ]
     if package_updates_prompt:
         parts.append(package_updates_prompt)
+    if closure_diff_prompt:
+        parts.append(closure_diff_prompt)
     if pr_discussion_prompt:
         parts.append(pr_discussion_prompt)
     parts.extend(
@@ -1144,7 +1295,11 @@ def submit_review(
         raise RuntimeError(f"Forgejo review API failed (HTTP {exc.code}): {detail}") from exc
 
 
-def format_review_body(review: dict, package_updates_md: str = "") -> str:
+def format_review_body(
+    review: dict,
+    package_updates_md: str = "",
+    extra_sections: list[str] | None = None,
+) -> str:
     lines = [
         f"**Risk:** `{review['risk']}` | **Mergeable:** `{review['mergeable']}`",
         "",
@@ -1155,6 +1310,9 @@ def format_review_body(review: dict, package_updates_md: str = "") -> str:
         lines.extend(f"- {item}" for item in review["concerns"])
     if package_updates_md:
         lines.extend(["", package_updates_md])
+    for section in extra_sections or []:
+        if section:
+            lines.extend(["", section])
     if review["mergeable"] and review["risk"] == "high":
         lines.extend(["", "_High-risk update: manual review and approval required._"])
     return "\n".join(lines)
@@ -1179,6 +1337,7 @@ def format_unchanged_approval_body(changed_inputs: list[str], unchanged_packages
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-failed", metavar="LOG_FILE")
+    parser.add_argument("--closure-diff", metavar="DIFF_FILE")
     parser.add_argument("--dry-run-inspect", metavar="BASE_REV")
     args = parser.parse_args()
 
@@ -1265,6 +1424,13 @@ def main() -> None:
         collapsible=True,
     )
 
+    closure_diff_prompt = ""
+    closure_diff_comment = ""
+    if args.closure_diff and Path(args.closure_diff).is_file():
+        parsed_closure = parse_closure_diff(Path(args.closure_diff).read_text(errors="replace"))
+        closure_diff_prompt = format_closure_diff_prompt(parsed_closure)
+        closure_diff_comment = format_closure_diff_comment(parsed_closure)
+
     review = run_review_agent(
         ollama_url,
         model,
@@ -1272,6 +1438,7 @@ def main() -> None:
         pr_body,
         base_ref,
         package_updates_prompt=package_updates_prompt,
+        closure_diff_prompt=closure_diff_prompt,
         pr_discussion_prompt=discussion["markdown"],
     )
     print(json.dumps(review, indent=2))
@@ -1289,7 +1456,10 @@ def main() -> None:
         pr_number,
         token,
         event,
-        append_patch_id_marker(format_review_body(review, package_updates_comment), patch_id),
+        append_patch_id_marker(
+            format_review_body(review, package_updates_comment, [closure_diff_comment]),
+            patch_id,
+        ),
         head_sha,
     )
 

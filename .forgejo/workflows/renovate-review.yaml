@@ -37,6 +37,20 @@ jobs:
             exit 1
           fi
 
+      - name: Compute closure diff against base
+        env:
+          PR_BASE_REF: ${{ github.base_ref }}
+        run: |
+          if ! git rev-parse --verify "origin/$PR_BASE_REF" >/dev/null 2>&1; then
+            git fetch origin "$PR_BASE_REF"
+          fi
+          base_dir=$(mktemp -d)
+          trap 'git worktree remove --force "$base_dir" >/dev/null 2>&1 || true; rm -rf "$base_dir"' EXIT
+          git worktree add --detach "$base_dir" "origin/$PR_BASE_REF"
+          if nix build "$base_dir#nixosConfigurations.nixos-server.config.system.build.toplevel" -o result-base; then
+            nix store diff-closures ./result-base ./result-head > closure-diff.txt || true
+          fi
+
       - name: Run AI PR review
         env:
           REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
@@ -46,7 +60,8 @@ jobs:
           PR_BASE_REF: ${{ github.base_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if ! git rev-parse --verify "origin/$PR_BASE_REF" >/dev/null 2>&1; then
-            git fetch origin "$PR_BASE_REF"
+          args=()
+          if [ -s closure-diff.txt ]; then
+            args+=(--closure-diff closure-diff.txt)
           fi
-          python3 -u .forgejo/scripts/review_pr.py
+          python3 -u .forgejo/scripts/review_pr.py "${args[@]}"
