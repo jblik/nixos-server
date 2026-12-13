@@ -19,7 +19,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      - name: Build NixOS system
+      - name: Build NixOS system & run checks
         env:
           REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -28,7 +28,11 @@ jobs:
           set -o pipefail
           log_file=$(mktemp)
           trap 'rm -f "$log_file"' EXIT
-          if ! nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link 2>&1 | tee "$log_file"; then
+          if ! nix build .#checks.x86_64-linux.cli-flags --no-link 2>&1 | tee "$log_file"; then
+            python3 .forgejo/scripts/review_pr.py --build-failed "$log_file"
+            exit 1
+          fi
+          if ! nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel -o result-head 2>&1 | tee "$log_file"; then
             python3 .forgejo/scripts/review_pr.py --build-failed "$log_file"
             exit 1
           fi

@@ -113,6 +113,73 @@
     {
       formatter = nixpkgs.lib.genAttrs formatterSystems (s: nixpkgs.legacyPackages.${s}.nixfmt-tree);
 
+      checks.${system} =
+        let
+          cfg = self.nixosConfigurations."nixos-server".config;
+          inherit (self.nixosConfigurations."nixos-server") pkgs;
+          checkFlags =
+            name: helpCmd: flags:
+            let
+              flagNames = builtins.filter (f: nixpkgs.lib.hasPrefix "-" f) (
+                map (f: builtins.head (nixpkgs.lib.splitString "=" f)) flags
+              );
+              escapeRegex =
+                builtins.replaceStrings
+                  [
+                    "."
+                    "+"
+                    "?"
+                    "("
+                    ")"
+                    "["
+                    "]"
+                    "{"
+                    "}"
+                    "^"
+                    "$"
+                    "|"
+                    "\\"
+                  ]
+                  [
+                    "\\."
+                    "\\+"
+                    "\\?"
+                    "\\("
+                    "\\)"
+                    "\\["
+                    "\\]"
+                    "\\{"
+                    "\\}"
+                    "\\^"
+                    "\\$"
+                    "\\|"
+                    "\\\\"
+                  ];
+            in
+            ''
+              echo "Checking ${name} flags..."
+              help_out=$(${helpCmd} 2>&1 || true)
+              ${nixpkgs.lib.concatMapStringsSep "\n" (flag: ''
+                if ! printf '%s\n' "$help_out" | grep -Eq -- ${nixpkgs.lib.escapeShellArg "(^|[[:space:],])${escapeRegex flag}([[:space:],=]|$)"}; then
+                  echo "ERROR: ${name} does not recognize flag: ${flag}" >&2
+                  exit 1
+                fi
+              '') flagNames}
+            '';
+        in
+        {
+          cli-flags = pkgs.runCommand "check-cli-flags" { } ''
+            ${checkFlags "lego" "${pkgs.lego}/bin/lego run --help" cfg.security.acme.defaults.extraLegoFlags}
+            ${checkFlags "node_exporter" "${pkgs.prometheus-node-exporter}/bin/node_exporter --help"
+              cfg.services.prometheus.exporters.node.extraFlags
+            }
+            ${checkFlags "tailscale" "${cfg.services.tailscale.package}/bin/tailscale set --help"
+              cfg.services.tailscale.extraSetFlags
+            }
+            touch $out
+          '';
+        };
+
       nixosConfigurations."nixos-server" = mkHost ./hosts/nixos-server;
 
       versions =
