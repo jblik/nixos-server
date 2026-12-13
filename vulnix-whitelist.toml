@@ -1,0 +1,29 @@
+# Vulnix CVE whitelist for nixos-server.
+#
+# Every entry should include a `comment` explaining why it is ignored and an
+# `until` date ("YYYY-MM-DD") so exceptions are re-evaluated periodically.
+
+["zlib"]
+cve = ["CVE-2023-6992", "CVE-2026-27820"]
+until = "2027-06-01"
+comment = "False positive: Cloudflare zlib fork (CVE-2023-6992) and Ruby zlib gem (CVE-2026-27820)"
+
+["vault"]
+cve = []
+until = "2027-06-01"
+comment = "False positive: Haskell vault library matched against HashiCorp Vault CPE"
+
+["safe"]
+cve = []
+until = "2027-06-01"
+comment = "False positive: Haskell safe library CPE mismatch"
+
+["network"]
+cve = []
+until = "2027-06-01"
+comment = "False positive: Haskell network library CPE mismatch"
+
+["warp"]
+cve = []
+until = "2027-06-01"
+comment = "False positive: Haskell warp HTTP server matched against Cloudflare WARP CPE"

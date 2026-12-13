@@ -201,5 +201,50 @@ in
       environment.GIT_SSH_COMMAND = toString ssh;
       serviceConfig.LoadCredential = credentials;
     };
+
+    systemd.services.vulnix-scan = {
+      description = "Daily vulnix CVE scan reported to Forgejo";
+      after = [
+        "network-online.target"
+        "forgejo.service"
+      ];
+      wants = [ "network-online.target" ];
+      unitConfig.ConditionPathExists = [
+        config.sops.secrets.renovate-token.path
+      ];
+      environment = {
+        HOME = "/var/cache/vulnix-scan";
+        XDG_CACHE_HOME = "/var/cache/vulnix-scan";
+        VULNIX_WHITELIST = toString ../../../vulnix-whitelist.toml;
+        PYTHONUNBUFFERED = "1";
+      };
+      path = [
+        pkgs.vulnix
+        config.nix.package
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        DynamicUser = true;
+        CacheDirectory = "vulnix-scan";
+        ExecStart = "${lib.getExe pkgs.python3} ${./vulnix-issue.py}";
+        LoadCredential = [
+          "forgejo-token:${config.sops.secrets.renovate-token.path}"
+        ];
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        CapabilityBoundingSet = "";
+      };
+    };
+
+    systemd.timers.vulnix-scan = {
+      description = "Run daily vulnix CVE scan";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "04:00";
+        RandomizedDelaySec = "30m";
+        Persistent = true;
+      };
+    };
   };
 }
