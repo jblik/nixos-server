@@ -86,8 +86,7 @@ in
         # The network drops DNS to Cloudflare's authoritative nameservers, so check
         # propagation through Cloudflare's public resolver instead.
         extraLegoFlags = [
-          "--dns.propagation-disable-ans"
-          "--dns.propagation-rns"
+          "--dns.propagation.disable-ans"
           "--dns.resolvers=1.1.1.1:${toString config.host.networking.dnsPort}"
         ];
       };
