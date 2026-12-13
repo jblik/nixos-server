@@ -1,0 +1,67 @@
+name: PR Pin / Unpin Command
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  handle-pin-command:
+    if: >-
+      github.event.issue.pull_request != null &&
+      github.event.comment.user.login == 'jblik' &&
+      (startsWith(github.event.comment.body, '/pin ') || startsWith(github.event.comment.body, '/unpin '))
+    runs-on: nixos
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply /pin or /unpin command
+        env:
+          REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          FORGEJO_API_URL: https://git.steenblik.ch/api/v1
+        run: |
+          set -euo pipefail
+          read -r cmd attr _ <<< "$(printf '%s\n' "$COMMENT_BODY" | head -n 1)"
+          action="${cmd#/}"
+          if [[ ! "$attr" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "Invalid attribute name: $attr" >&2
+            exit 1
+          fi
+
+          pr_json=$(curl -fsSL \
+            -H "Authorization: token $REVIEWER_TOKEN" \
+            "$FORGEJO_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          head_ref=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["head"]["ref"])' <<< "$pr_json")
+          base_ref=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["base"]["ref"])' <<< "$pr_json")
+
+          git fetch origin "$base_ref" "$head_ref"
+          git checkout -B "$head_ref" "origin/$head_ref"
+
+          if [ "$action" = "pin" ]; then
+            python3 .forgejo/scripts/pin_package.py pin "$attr" --base-ref "origin/$base_ref"
+            commit_msg="chore(deps): pin $attr to base nixpkgs"
+          else
+            python3 .forgejo/scripts/pin_package.py unpin "$attr"
+            commit_msg="chore(deps): unpin $attr"
+          fi
+
+          if git diff --quiet; then
+            msg="No changes needed for \`/$action $attr\`."
+          else
+            git config user.name "renovate-bot"
+            git config user.email "renovate@steenblik.ch"
+            git add flake.nix packages.nix flake.lock
+            git commit -m "$commit_msg"
+            git push "ssh://forgejo@git.steenblik.ch:2222/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$head_ref"
+            msg="Applied \`/$action $attr\` and pushed to \`$head_ref\`. CI will re-run automatically."
+          fi
+
+          curl -fsSL -X POST \
+            -H "Authorization: token $REVIEWER_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$(python3 -c 'import json,sys; print(json.dumps({"body": sys.argv[1]}))' "$msg")" \
+            "$FORGEJO_API_URL/repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" >/dev/null
