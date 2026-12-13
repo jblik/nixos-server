@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import collections
 import json
 import os
 from pathlib import Path
@@ -72,38 +73,109 @@ def load_whitelist_entries(whitelist_path: str | None) -> list[tuple[str, str, s
     return rows
 
 
-def format_issue_body(findings: list[dict], whitelist_path: str | None = None) -> str:
-    rows: list[tuple[float, str, str, list[str]]] = []
+PLUMBING_NODES = frozenset({"etc", "system-units", "user-units", "dbus-1", "activate", "init"})
+
+
+def _store_name(path: str) -> str:
+    base = os.path.basename(path)
+    return base[33:] if len(base) > 33 and base[32] == "-" else base
+
+
+def build_dependency_reasons(system_path: str = "/run/current-system") -> dict[str, str]:
+    try:
+        root = os.path.realpath(system_path)
+        proc = subprocess.run(
+            ["nix", "path-info", "-r", "--json", "--json-format", "1", root],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return {}
+        graph = json.loads(proc.stdout)
+        if not isinstance(graph, dict):
+            return {}
+    except Exception:
+        return {}
+
+    parent: dict[str, str | None] = {root: None}
+    depth: dict[str, int] = {root: 0}
+    queue: collections.deque[str] = collections.deque([root])
+    while queue:
+        cur = queue.popleft()
+        cur_depth = depth[cur]
+        for ref in (graph.get(cur) or {}).get("references") or []:
+            if ref != cur and ref not in parent:
+                parent[ref] = cur
+                depth[ref] = cur_depth + 1
+                queue.append(ref)
+
+    by_deriver: dict[str, str] = {}
+    for outpath, info in graph.items():
+        if not isinstance(info, dict) or outpath not in depth:
+            continue
+        drv = info.get("deriver")
+        if not drv:
+            continue
+        if drv not in by_deriver or depth[outpath] < depth[by_deriver[drv]]:
+            by_deriver[drv] = outpath
+
+    reasons: dict[str, str] = {}
+    for drv, outpath in by_deriver.items():
+        chain: list[str] = []
+        cur: str | None = outpath
+        while cur is not None:
+            chain.append(_store_name(cur))
+            cur = parent.get(cur)
+        chain.reverse()
+        trimmed = [c for c in chain[1:-1] if c not in PLUMBING_NODES]
+        if trimmed:
+            reasons[drv] = " → ".join(f"`{c}`" for c in trimmed[:3])
+        else:
+            reasons[drv] = "`system`"
+    return reasons
+
+
+def format_issue_body(
+    findings: list[dict],
+    whitelist_path: str | None = None,
+    reasons: dict[str, str] | None = None,
+) -> str:
+    reasons = reasons or {}
+    rows: list[tuple[float, str, str, str, list[str]]] = []
     for item in findings:
         cves = [str(c) for c in (item.get("affected_by") or [])]
         if not cves:
             continue
         pname = str(item.get("pname") or item.get("name") or "unknown")
         version = str(item.get("version") or "")
+        drv = str(item.get("derivation") or "")
+        reason = reasons.get(drv, "—")
         scores = item.get("cvssv3_basescore") or {}
         max_score = max(
             (float(scores[c]) for c in cves if isinstance(scores, dict) and c in scores),
             default=0.0,
         )
-        rows.append((max_score, pname, version, sorted(cves)))
+        rows.append((max_score, pname, version, reason, sorted(cves)))
 
     rows.sort(key=lambda r: (-r[0], r[1], r[2]))
-    total_cves = sum(len(r[3]) for r in rows)
+    total_cves = sum(len(r[4]) for r in rows)
 
     lines = [
         f"`vulnix -C /run/current-system` found **{total_cves}** unwhitelisted CVE(s) across **{len(rows)}** derivation(s).",
         "",
-        "| Package | Version | Max CVSS | CVEs |",
-        "| --- | --- | --- | --- |",
+        "| Package | Version | Max CVSS | Pulled in by | CVEs |",
+        "| --- | --- | --- | --- | --- |",
     ]
-    for max_score, pname, version, cves in rows[:100]:
+    for max_score, pname, version, reason, cves in rows[:100]:
         score_str = f"{max_score:.1f}" if max_score > 0 else "—"
         cve_links = ", ".join(
             f"[{c}](https://nvd.nist.gov/vuln/detail/{c})" for c in cves[:10]
         )
         if len(cves) > 10:
             cve_links += f" (+{len(cves) - 10} more)"
-        lines.append(f"| `{pname}` | `{version}` | {score_str} | {cve_links} |")
+        lines.append(f"| `{pname}` | `{version}` | {score_str} | {reason} | {cve_links} |")
     if len(rows) > 100:
         lines.append(f"\n_... and {len(rows) - 100} more derivations._")
 
@@ -185,7 +257,8 @@ def main() -> None:
             print("No active CVEs found.")
         return
 
-    body = format_issue_body(findings, whitelist_path)
+    reasons = build_dependency_reasons()
+    body = format_issue_body(findings, whitelist_path, reasons)
     if existing is None:
         created = forgejo_request(
             api_url,
