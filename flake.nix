@@ -4,37 +4,9 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/ff8c1669a92f2e940794464130164ea73ed8c9a6"; # renovate-ref=nixos-26.11
 
-    nixpkgs-alertmanager.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-bazarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-cloudflare-dyndns.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-coolercontrol.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-flaresolverr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-forgejo.url = "github:NixOS/nixpkgs/66c57d8321982360dbdfea29dc7815778ae28b97"; # renovate-ref=nixos-26.11
-    nixpkgs-forgejo-runner.url = "github:NixOS/nixpkgs/c8885d2a398f53541d10ffc942829889bb43c941"; # renovate-ref=nixos-26.11
-    nixpkgs-grafana.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-home-assistant.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-immich.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-matter-server.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-microbin.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-music-assistant.url = "github:NixOS/nixpkgs/c8885d2a398f53541d10ffc942829889bb43c941"; # renovate-ref=nixos-26.11
-    nixpkgs-nginx.url = "github:NixOS/nixpkgs/66c57d8321982360dbdfea29dc7815778ae28b97"; # renovate-ref=nixos-26.11
-    nixpkgs-node-exporter.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-ollama.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-open-webui.url = "github:NixOS/nixpkgs/66c57d8321982360dbdfea29dc7815778ae28b97"; # renovate-ref=nixos-26.11
-    nixpkgs-paperless.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-plex.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-postgresql.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-prometheus.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-prowlarr.url = "github:NixOS/nixpkgs/c8885d2a398f53541d10ffc942829889bb43c941"; # renovate-ref=nixos-26.11
-    nixpkgs-qbittorrent.url = "github:NixOS/nixpkgs/4d32be5ef474bfdd57d7074c70e61e1f029b62af"; # renovate-ref=nixos-26.11
-    nixpkgs-radarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-redis.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-sabnzbd.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
+    # BEGIN PINNED INPUTS
     nixpkgs-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixos-26.11
-    nixpkgs-sonarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-speedtest.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
-    nixpkgs-tailscale.url = "github:NixOS/nixpkgs/c8885d2a398f53541d10ffc942829889bb43c941"; # renovate-ref=nixos-26.11
-    nixpkgs-tdarr.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # renovate-ref=nixos-26.11
+    # END PINNED INPUTS
 
     server-dashboard = {
       url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git?ref=master&rev=54d5ce7eff596de78d7a15fa485c906bb6974c6d";
@@ -204,9 +176,40 @@
             homepage = p.meta.homepage or null;
             srcHomepage = p.src.meta.homepage or null;
           };
-          derivations = nixpkgs.lib.filterAttrs (_: nixpkgs.lib.isDerivation) (overlay pkgs pkgs);
+          tracked = [
+            "bazarr"
+            "cloudflare-dyndns"
+            "flaresolverr"
+            "forgejo-lts"
+            "forgejo-runner"
+            "grafana"
+            "home-assistant"
+            "immich"
+            "lego"
+            "microbin"
+            "music-assistant"
+            "nginxStable"
+            "ollama-cuda"
+            "open-webui"
+            "paperless-ngx"
+            "plex"
+            "postgresql_17"
+            "prometheus"
+            "prometheus-alertmanager"
+            "prometheus-node-exporter"
+            "prowlarr"
+            "python-matter-server"
+            "qbittorrent-nox"
+            "radarr"
+            "redis"
+            "sabnzbd"
+            "sendspin-bt-bridge"
+            "sonarr"
+            "tailscale"
+            "tdarr"
+          ];
         in
-        (nixpkgs.lib.mapAttrs (name: _: metaFor pkgs.${name}) derivations)
+        (nixpkgs.lib.genAttrs tracked (name: metaFor pkgs.${name}))
         // {
           coolercontrold = metaFor pkgs.coolercontrol.coolercontrold;
         };

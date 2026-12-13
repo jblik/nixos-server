@@ -1,39 +1,15 @@
-# Native applications from their own nixpkgs inputs. `nix eval .#versions`
-# compares their versions with the system's nixpkgs; README.md covers updates.
+# Package overrides, custom packages, and temporary per-package nixpkgs pins.
 { applicationPkgs }:
 final: prev: {
-  plex = applicationPkgs.plex.plex;
-  bazarr = applicationPkgs.bazarr.bazarr;
-  sonarr = applicationPkgs.sonarr.sonarr;
-  radarr = applicationPkgs.radarr.radarr;
-  prowlarr = applicationPkgs.prowlarr.prowlarr;
-  flaresolverr = applicationPkgs.flaresolverr.flaresolverr;
-  qbittorrent-nox = applicationPkgs.qbittorrent.qbittorrent-nox;
-  sabnzbd = applicationPkgs.sabnzbd.sabnzbd;
-  forgejo-lts = applicationPkgs.forgejo.forgejo-lts;
-  forgejo-runner = applicationPkgs.forgejo-runner.forgejo-runner;
-  microbin = applicationPkgs.microbin.microbin;
-  coolercontrol = applicationPkgs.coolercontrol.coolercontrol;
-  prometheus-node-exporter = applicationPkgs.node-exporter.prometheus-node-exporter;
-  prometheus = applicationPkgs.prometheus.prometheus;
-  prometheus-alertmanager = applicationPkgs.alertmanager.prometheus-alertmanager;
-  grafana = applicationPkgs.grafana.grafana;
-  tailscale = applicationPkgs.tailscale.tailscale;
-  ollama-cuda = applicationPkgs.ollama.ollama-cuda;
-  open-webui = applicationPkgs.open-webui.open-webui;
-  tika = applicationPkgs.paperless.tika;
-  gotenberg = applicationPkgs.paperless.gotenberg;
-  postgresql_17 = applicationPkgs.postgresql.postgresql_17;
-  redis = applicationPkgs.redis.redis;
-  nginxStable = applicationPkgs.nginx.nginxStable;
-  cloudflare-dyndns = applicationPkgs.cloudflare-dyndns.cloudflare-dyndns;
-  ookla-speedtest = applicationPkgs.speedtest.ookla-speedtest;
+  # BEGIN PINNED PACKAGES
+  # END PINNED PACKAGES
+
   home-assistant =
-    (applicationPkgs.home-assistant.home-assistant.override {
+    (prev.home-assistant.override {
       packageOverrides = self: prev: {
         aiohasupervisor = prev.aiohasupervisor.overridePythonAttrs (_: rec {
           version = "0.11.0";
-          src = applicationPkgs.home-assistant.fetchFromGitHub {
+          src = final.fetchFromGitHub {
             owner = "home-assistant-libs";
             repo = "python-supervisor-client";
             tag = version;
@@ -56,7 +32,7 @@ final: prev: {
         });
         hap-python = prev.hap-python.overridePythonAttrs (old: rec {
           version = "5.2.0";
-          src = applicationPkgs.home-assistant.fetchFromGitHub {
+          src = final.fetchFromGitHub {
             owner = "ikalchev";
             repo = "HAP-python";
             tag = "v${version}";
@@ -73,7 +49,7 @@ final: prev: {
         });
         hass-nabucasa = prev.hass-nabucasa.overridePythonAttrs (old: rec {
           version = "2.9.1";
-          src = applicationPkgs.home-assistant.fetchFromGitHub {
+          src = final.fetchFromGitHub {
             owner = "nabucasa";
             repo = "hass-nabucasa";
             tag = version;
@@ -86,7 +62,7 @@ final: prev: {
         });
         hassil = prev.hassil.overridePythonAttrs (_: rec {
           version = "3.13.1";
-          src = applicationPkgs.home-assistant.fetchFromGitHub {
+          src = final.fetchFromGitHub {
             owner = "OHF-Voice";
             repo = "hassil";
             tag = "v${version}";
@@ -106,7 +82,7 @@ final: prev: {
         });
         home-assistant-intents = prev.home-assistant-intents.overridePythonAttrs (_: rec {
           version = "2026.12.1";
-          src = applicationPkgs.home-assistant.fetchFromGitHub {
+          src = final.fetchFromGitHub {
             owner = "home-assistant";
             repo = "intents-package";
             tag = version;
@@ -120,7 +96,7 @@ final: prev: {
         });
         unicode-rbnf = prev.unicode-rbnf.overridePythonAttrs (_: rec {
           version = "2.5.2";
-          src = applicationPkgs.home-assistant.fetchFromGitHub {
+          src = final.fetchFromGitHub {
             owner = "rhasspy";
             repo = "unicode-rbnf";
             tag = "v${version}";
@@ -131,13 +107,13 @@ final: prev: {
     }).overrideAttrs
       (old: rec {
         version = "2026.12.2";
-        src = applicationPkgs.home-assistant.fetchFromGitHub {
+        src = prev.fetchFromGitHub {
           owner = "home-assistant";
           repo = "core";
           tag = version;
           hash = "sha256-UjdTBNb6KIELFHvDXJpu2EZuXNJU+Q3036s6MO2KBGM=";
         };
-        sdist = applicationPkgs.home-assistant.python314Packages.fetchPypi {
+        sdist = prev.python314Packages.fetchPypi {
           inherit (old) pname;
           inherit version;
           hash = "sha256-njEyEe2n9sUbglUNEyoiVW3rQQ23y55XJ6c2Kijf5Rc=";
@@ -164,50 +140,37 @@ final: prev: {
           changelog = "https://github.com/home-assistant/core/releases/tag/${version}";
         };
       });
-  home-assistant-custom-components =
-    applicationPkgs.home-assistant.home-assistant-custom-components.extend
-      (
-        _: _: {
-          ha-zyxel = applicationPkgs.home-assistant.callPackage ./packages/ha-zyxel.nix { };
-          meteoswiss = applicationPkgs.home-assistant.callPackage ./packages/meteoswiss.nix { };
-          vzug = applicationPkgs.home-assistant.callPackage ./packages/vzug.nix {
-            inherit (applicationPkgs.home-assistant.home-assistant.python3Packages) json-repair;
-          };
-        }
-      );
-  home-assistant-custom-lovelace-modules =
-    applicationPkgs.home-assistant.home-assistant-custom-lovelace-modules.extend
-      (
-        _: _: {
-          mass-player-card = final.callPackage ./packages/mass-player-card.nix { };
-          meteoswiss-card = final.callPackage ./packages/meteoswiss-card.nix { };
-        }
-      );
-  python-matter-server =
-    applicationPkgs.matter-server.python-matter-server.overridePythonAttrs
-      (old: {
-        # cryptography >= 50 rejects DCL PAA certs with NULL ECDSA signature_alg params, crashing startup.
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace matter_server/server/helpers/paa_certificates.py \
-            --replace-fail '        cert = x509.load_pem_x509_certificate(pem_certificate.encode())' \
-              '        try:
-                      cert = x509.load_pem_x509_certificate(pem_certificate.encode())
-                  except ValueError as err:
-                      LOGGER.warning("Skipping %r, failed to parse certificate: %s", subject, err)
-                      return False'
-        '';
-      });
-  music-assistant = applicationPkgs.music-assistant.music-assistant;
-  airplay-cli = applicationPkgs.music-assistant.airplay-cli;
-  go-librespot = applicationPkgs.music-assistant.go-librespot;
+  home-assistant-custom-components = prev.home-assistant-custom-components.extend (
+    _: _: {
+      ha-zyxel = prev.callPackage ./packages/ha-zyxel.nix { };
+      meteoswiss = prev.callPackage ./packages/meteoswiss.nix { };
+      vzug = prev.callPackage ./packages/vzug.nix {
+        inherit (prev.home-assistant.python3Packages) json-repair;
+      };
+    }
+  );
+  home-assistant-custom-lovelace-modules = prev.home-assistant-custom-lovelace-modules.extend (
+    _: _: {
+      mass-player-card = final.callPackage ./packages/mass-player-card.nix { };
+      meteoswiss-card = final.callPackage ./packages/meteoswiss-card.nix { };
+    }
+  );
+  python-matter-server = prev.python-matter-server.overridePythonAttrs (old: {
+    # cryptography >= 50 rejects DCL PAA certs with NULL ECDSA signature_alg params, crashing startup.
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace matter_server/server/helpers/paa_certificates.py \
+        --replace-fail '        cert = x509.load_pem_x509_certificate(pem_certificate.encode())' \
+          '        try:
+                  cert = x509.load_pem_x509_certificate(pem_certificate.encode())
+              except ValueError as err:
+                  LOGGER.warning("Skipping %r, failed to parse certificate: %s", subject, err)
+                  return False'
+    '';
+  });
   sendspin-bt-bridge = applicationPkgs.sendspin.callPackage ./packages/sendspin-bt-bridge.nix { };
 
-  tdarr = applicationPkgs.tdarr.tdarr;
-
-  immich = applicationPkgs.immich.immich;
-
   # Until https://github.com/run-llama/llama_index/pull/22468 lands, per-call think is dropped.
-  paperless-ngx = applicationPkgs.paperless.paperless-ngx.overrideAttrs (old: {
+  paperless-ngx = prev.paperless-ngx.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./modules/services/paperless/workflow_ai.patch ];
     disabledTests = (old.disabledTests or [ ]) ++ [
       # Took 225 seconds on the server; embeddings use Ollama, not Hugging Face.
