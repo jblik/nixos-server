@@ -47,6 +47,7 @@
   ];
 
   environment.systemPackages = with pkgs; [
+    antigravity-cli
     ghostty.terminfo # fix for ssh sessions from ghostty: `'xterm-ghostty': unknown terminal type.`
     git
     htop
