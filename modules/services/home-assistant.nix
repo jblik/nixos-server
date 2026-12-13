@@ -893,6 +893,42 @@ in
               }
             ];
           }
+          {
+            id = "rocky_sunday_all_day_charging";
+            alias = "Rocky: allow all-day charging on Sunday";
+            triggers = [
+              {
+                trigger = "time";
+                at = "00:00:00";
+              }
+              {
+                trigger = "homeassistant";
+                event = "start";
+              }
+            ];
+            actions = [
+              {
+                "if" = [
+                  {
+                    condition = "time";
+                    weekday = [ "sun" ];
+                  }
+                ];
+                "then" = [
+                  {
+                    action = "switch.turn_off";
+                    target.entity_id = "switch.rocky_off_peak_charging";
+                  }
+                ];
+                "else" = [
+                  {
+                    action = "switch.turn_on";
+                    target.entity_id = "switch.rocky_off_peak_charging";
+                  }
+                ];
+              }
+            ];
+          }
         ];
         script = {
           rocky_clean_remaining = {
