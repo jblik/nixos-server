@@ -35,7 +35,7 @@ def forgejo_request(
 
 
 def run_vulnix(whitelist_path: str | None) -> list[dict]:
-    cmd = ["vulnix", "--system", "--json"]
+    cmd = ["vulnix", "-C", "/run/current-system", "--json"]
     if whitelist_path and Path(whitelist_path).is_file():
         cmd.extend(["-w", whitelist_path])
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False)
@@ -68,7 +68,7 @@ def format_issue_body(findings: list[dict]) -> str:
     total_cves = sum(len(r[3]) for r in rows)
 
     lines = [
-        f"`vulnix --system` found **{total_cves}** unwhitelisted CVE(s) across **{len(rows)}** derivation(s).",
+        f"`vulnix -C /run/current-system` found **{total_cves}** unwhitelisted CVE(s) across **{len(rows)}** derivation(s).",
         "",
         "| Package | Version | Max CVSS | CVEs |",
         "| --- | --- | --- | --- |",

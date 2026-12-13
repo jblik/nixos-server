@@ -62,10 +62,10 @@ jobs:
             wl_args=(-w vulnix-whitelist.toml)
           fi
           if [ -e result-head ]; then
-            vulnix --json "${wl_args[@]}" ./result-head > vulnix-head.json 2>vulnix-head.err || true
+            vulnix -C --json "${wl_args[@]}" ./result-head > vulnix-head.json 2>vulnix-head.err || true
           fi
           if [ -e result-base ]; then
-            vulnix --json "${wl_args[@]}" ./result-base > vulnix-base.json 2>vulnix-base.err || true
+            vulnix -C --json "${wl_args[@]}" ./result-base > vulnix-base.json 2>vulnix-base.err || true
           fi
 
       - name: Run AI PR review

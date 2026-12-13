@@ -173,7 +173,7 @@ in
       environment = {
         HOME = "/var/cache/vulnix-scan";
         XDG_CACHE_HOME = "/var/cache/vulnix-scan";
-        VULNIX_WHITELIST = toString ../../../vulnix-whitelist.toml;
+        VULNIX_WHITELIST = "${../../../vulnix-whitelist.toml}";
         PYTHONUNBUFFERED = "1";
       };
       path = [

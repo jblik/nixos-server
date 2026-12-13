@@ -8,22 +8,104 @@ cve = ["CVE-2023-6992", "CVE-2026-27820"]
 until = "2027-06-01"
 comment = "False positive: Cloudflare zlib fork (CVE-2023-6992) and Ruby zlib gem (CVE-2026-27820)"
 
-["vault"]
-cve = []
+["ada"]
+cve = ["CVE-2024-9410"]
 until = "2027-06-01"
-comment = "False positive: Haskell vault library matched against HashiCorp Vault CPE"
+comment = "False positive: Ada.cx SaaS SSRF matched against Ada URL parser library"
 
-["safe"]
-cve = []
+["git"]
+cve = [
+  "CVE-2021-21684",
+  "CVE-2022-30947",
+  "CVE-2022-36882",
+  "CVE-2022-36883",
+  "CVE-2022-36884",
+  "CVE-2022-38663",
+]
 until = "2027-06-01"
-comment = "False positive: Haskell safe library CPE mismatch"
+comment = "False positive: Jenkins Git Plugin CVEs matched against git CLI"
 
-["network"]
-cve = []
+["grafana"]
+cve = ["CVE-2023-34111"]
 until = "2027-06-01"
-comment = "False positive: Haskell network library CPE mismatch"
+comment = "False positive: taosdata/grafanaplugin GitHub Action workflow matched against Grafana"
 
-["warp"]
-cve = []
+["ninja"]
+cve = ["CVE-2021-4336"]
 until = "2027-06-01"
-comment = "False positive: Haskell warp HTTP server matched against Cloudflare WARP CPE"
+comment = "False positive: ITRS monitor-ninja matched against Ninja build tool"
+
+["orc"]
+cve = ["CVE-2025-47436"]
+until = "2027-06-01"
+comment = "False positive: Apache ORC matched against GStreamer Oil Runtime Compiler"
+
+["shellcheck"]
+cve = ["CVE-2021-28794"]
+until = "2027-06-01"
+comment = "False positive: unofficial VS Code ShellCheck extension matched against shellcheck CLI"
+
+["snappy"]
+cve = ["CVE-2023-28115", "CVE-2023-41330"]
+until = "2027-06-01"
+comment = "False positive: PHP knp-snappy library matched against Google C++ snappy"
+
+["thrift"]
+cve = ["CVE-2021-24028"]
+until = "2027-06-01"
+comment = "False positive: Facebook fbthrift matched against Apache Thrift"
+
+["brotli-1.2.1"]
+cve = ["CVE-2026-111497"]
+until = "2027-06-01"
+comment = "False positive: affects brotli 1.0.3 through 1.2.0; fixed in 1.2.1"
+
+["dbus-1"]
+cve = ["CVE-2022-42010", "CVE-2022-42011", "CVE-2022-42012"]
+until = "2027-06-01"
+comment = "False positive: Nix dbus-1 meta wrapper version compared against dbus < 1.15.2"
+
+["lapack-3"]
+cve = ["CVE-2021-4048"]
+until = "2027-06-01"
+comment = "False positive: Nix lapack-3 wrapper version compared against lapack <= 3.10.0"
+
+["jq-1.8.2"]
+cve = ["CVE-2026-44777"]
+until = "2027-06-01"
+comment = "False positive: affects 1.8.2rc1 and earlier; fixed in 1.8.2"
+
+["perl-5.42.3"]
+cve = ["CVE-2026-13221", "CVE-2026-57432", "CVE-2026-8376"]
+until = "2027-06-01"
+comment = "False positive: affects versions before 5.42.3-RC1; fixed in 5.42.3"
+
+["perl-5.42.3-env"]
+cve = ["CVE-2026-13221", "CVE-2026-57432", "CVE-2026-8376"]
+until = "2027-06-01"
+comment = "False positive: affects versions before 5.42.3-RC1; fixed in 5.42.3"
+
+["gcc"]
+cve = ["CVE-2023-4039"]
+until = "2027-06-01"
+comment = "False positive: AArch64-only disputed CVE (server is x86_64)"
+
+["glibc"]
+cve = ["CVE-2026-6238"]
+until = "2027-06-01"
+comment = "False positive: affects glibc 2.0.1 through 2.43; fixed in 2.44"
+
+["cups"]
+cve = ["CVE-2022-26691"]
+until = "2027-06-01"
+comment = "False positive: macOS-only CUPS CVE"
+
+["avahi"]
+cve = ["CVE-2021-26720"]
+until = "2027-06-01"
+comment = "False positive: Debian-specific if-up.d script"
+
+["tika"]
+cve = ["CVE-2025-54988", "CVE-2025-66516", "CVE-2026-66755"]
+until = "2027-06-01"
+comment = "Accepted risk: only ingesting trusted PDFs"
