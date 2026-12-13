@@ -166,6 +166,7 @@ in
         pkgs.nodejs
         pkgs.openssh
         pkgs.python3
+        pkgs.vulnix
       ];
       environment = {
         HOME = "/var/lib/forgejo-runner-host";

@@ -935,6 +935,91 @@ def format_closure_diff_comment(diff: dict) -> str:
     return "\n".join(lines)
 
 
+def load_vulnix_findings(path: Path) -> dict[tuple[str, str], dict] | None:
+    try:
+        raw = json.loads(path.read_text(errors="replace"))
+    except Exception as exc:
+        print(f"[warn] failed to parse vulnix JSON {path}: {exc}", file=sys.stderr)
+        return None
+    if not isinstance(raw, list):
+        return None
+    findings: dict[tuple[str, str], dict] = {}
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        pname = str(item.get("pname") or item.get("name") or "unknown")
+        version = str(item.get("version") or "")
+        scores = item.get("cvssv3_basescore") or {}
+        for cve in item.get("affected_by") or []:
+            cve_id = str(cve)
+            findings[(pname, cve_id)] = {
+                "pname": pname,
+                "version": version,
+                "cve": cve_id,
+                "score": scores.get(cve_id) if isinstance(scores, dict) else None,
+            }
+    return findings
+
+
+def diff_vulnix_findings(
+    base_findings: dict[tuple[str, str], dict],
+    head_findings: dict[tuple[str, str], dict],
+) -> dict:
+    introduced = [head_findings[k] for k in sorted(set(head_findings) - set(base_findings))]
+    resolved = [base_findings[k] for k in sorted(set(base_findings) - set(head_findings))]
+    return {
+        "introduced": introduced,
+        "resolved": resolved,
+        "total_head": len(head_findings),
+    }
+
+
+def format_vulnix_diff_prompt(diff: dict) -> str:
+    introduced = diff["introduced"]
+    resolved = diff["resolved"]
+    if not introduced and not resolved:
+        return f"Vulnix CVE Diff: no change ({diff['total_head']} active unwhitelisted CVEs)."
+    lines = [
+        f"Vulnix CVE Diff: {len(introduced)} newly introduced, {len(resolved)} resolved "
+        f"({diff['total_head']} total active unwhitelisted)."
+    ]
+    if introduced:
+        lines.append("\nNewly Introduced CVEs (treat as high risk / not mergeable unless false positive):")
+        for item in introduced[:40]:
+            score = f" (CVSS {item['score']})" if item.get("score") is not None else ""
+            lines.append(f"- `{item['pname']}` `{item['version']}`: {item['cve']}{score}")
+    if resolved:
+        lines.append("\nResolved CVEs:")
+        for item in resolved[:40]:
+            score = f" (CVSS {item['score']})" if item.get("score") is not None else ""
+            lines.append(f"- `{item['pname']}` `{item['version']}`: {item['cve']}{score}")
+    return truncate("\n".join(lines), 6_000)
+
+
+def format_vulnix_diff_comment(diff: dict) -> str:
+    introduced = diff["introduced"]
+    resolved = diff["resolved"]
+    if not introduced and not resolved:
+        return ""
+    lines = ["**Vulnix CVE Diff:**", ""]
+    if introduced:
+        lines.append(f"- **Introduced ({len(introduced)}):**")
+        for item in introduced[:30]:
+            score = f" (CVSS {item['score']})" if item.get("score") is not None else ""
+            lines.append(
+                f"  - `{item['pname']}` (`{item['version']}`): "
+                f"[{item['cve']}](https://nvd.nist.gov/vuln/detail/{item['cve']}){score}"
+            )
+    if resolved:
+        lines.append(f"- **Resolved ({len(resolved)}):**")
+        for item in resolved[:30]:
+            lines.append(
+                f"  - `{item['pname']}` (`{item['version']}`): "
+                f"[{item['cve']}](https://nvd.nist.gov/vuln/detail/{item['cve']})"
+            )
+    return "\n".join(lines)
+
+
 def inspect_nixpkgs_updates(base_rev: str) -> dict:
     changed_files = get_changed_files(base_rev)
     if "flake.nix" not in changed_files and "flake.lock" not in changed_files:
@@ -1203,6 +1288,7 @@ def run_review_agent(
     base_ref: str,
     package_updates_prompt: str = "",
     closure_diff_prompt: str = "",
+    vulnix_diff_prompt: str = "",
     pr_discussion_prompt: str = "",
 ) -> dict:
     diff = truncate(run_git(["diff", f"origin/{base_ref}...HEAD"]), MAX_INITIAL_DIFF)
@@ -1214,6 +1300,8 @@ def run_review_agent(
         parts.append(package_updates_prompt)
     if closure_diff_prompt:
         parts.append(closure_diff_prompt)
+    if vulnix_diff_prompt:
+        parts.append(vulnix_diff_prompt)
     if pr_discussion_prompt:
         parts.append(pr_discussion_prompt)
     parts.extend(
@@ -1338,6 +1426,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-failed", metavar="LOG_FILE")
     parser.add_argument("--closure-diff", metavar="DIFF_FILE")
+    parser.add_argument("--vulnix-base", metavar="JSON_FILE")
+    parser.add_argument("--vulnix-head", metavar="JSON_FILE")
     parser.add_argument("--dry-run-inspect", metavar="BASE_REV")
     args = parser.parse_args()
 
@@ -1431,6 +1521,16 @@ def main() -> None:
         closure_diff_prompt = format_closure_diff_prompt(parsed_closure)
         closure_diff_comment = format_closure_diff_comment(parsed_closure)
 
+    vulnix_diff_prompt = ""
+    vulnix_diff_comment = ""
+    if args.vulnix_base and args.vulnix_head:
+        base_v = load_vulnix_findings(Path(args.vulnix_base))
+        head_v = load_vulnix_findings(Path(args.vulnix_head))
+        if base_v is not None and head_v is not None:
+            vdiff = diff_vulnix_findings(base_v, head_v)
+            vulnix_diff_prompt = format_vulnix_diff_prompt(vdiff)
+            vulnix_diff_comment = format_vulnix_diff_comment(vdiff)
+
     review = run_review_agent(
         ollama_url,
         model,
@@ -1439,6 +1539,7 @@ def main() -> None:
         base_ref,
         package_updates_prompt=package_updates_prompt,
         closure_diff_prompt=closure_diff_prompt,
+        vulnix_diff_prompt=vulnix_diff_prompt,
         pr_discussion_prompt=discussion["markdown"],
     )
     print(json.dumps(review, indent=2))
@@ -1457,7 +1558,7 @@ def main() -> None:
         token,
         event,
         append_patch_id_marker(
-            format_review_body(review, package_updates_comment, [closure_diff_comment]),
+            format_review_body(review, package_updates_comment, [vulnix_diff_comment, closure_diff_comment]),
             patch_id,
         ),
         head_sha,

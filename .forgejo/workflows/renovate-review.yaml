@@ -51,6 +51,23 @@ jobs:
             nix store diff-closures ./result-base ./result-head > closure-diff.txt || true
           fi
 
+      - name: Run vulnix CVE diff
+        run: |
+          if ! command -v vulnix >/dev/null 2>&1; then
+            echo "vulnix not installed on runner yet; skipping CVE diff."
+            exit 0
+          fi
+          wl_args=()
+          if [ -f vulnix-whitelist.toml ]; then
+            wl_args=(-w vulnix-whitelist.toml)
+          fi
+          if [ -e result-head ]; then
+            vulnix --json "${wl_args[@]}" ./result-head > vulnix-head.json 2>vulnix-head.err || true
+          fi
+          if [ -e result-base ]; then
+            vulnix --json "${wl_args[@]}" ./result-base > vulnix-base.json 2>vulnix-base.err || true
+          fi
+
       - name: Run AI PR review
         env:
           REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
@@ -63,5 +80,8 @@ jobs:
           args=()
           if [ -s closure-diff.txt ]; then
             args+=(--closure-diff closure-diff.txt)
+          fi
+          if [ -s vulnix-base.json ] && [ -s vulnix-head.json ]; then
+            args+=(--vulnix-base vulnix-base.json --vulnix-head vulnix-head.json)
           fi
           python3 -u .forgejo/scripts/review_pr.py "${args[@]}"
