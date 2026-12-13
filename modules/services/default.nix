@@ -1,6 +1,7 @@
 {
   imports = [
     ./ai.nix
+    ./ai-notify.nix
     ./dashboard.nix
     ./forgejo.nix
     ./habit-tracker-api.nix
