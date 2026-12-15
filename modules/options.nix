@@ -546,7 +546,7 @@ in
 
       syncInterval = lib.mkOption {
         type = lib.types.str;
-        default = "06:00";
+        default = "01:00";
         description = "systemd calendar spec for `snapraid sync`.";
       };
 
