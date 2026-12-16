@@ -44,6 +44,7 @@ let
   hostRunnerConfig = pkgs.writeText "forgejo-host-runner.yaml" ''
     runner:
       capacity: 1
+      shutdown_timeout: 3h
       labels:
         - "nixos:host"
       envs:
@@ -169,7 +170,9 @@ in
         pkgs.vulnix
       ];
       environment = {
-        HOME = "/var/lib/forgejo-runner-host";
+        # DynamicUser symlinks /var/lib/<dir> to /var/lib/private/<dir>; using the
+        # canonical path keeps git's includeIf.gitdir matching actions/checkout@v7.
+        HOME = "/var/lib/private/forgejo-runner-host";
         GIT_SSH_COMMAND = toString hostSsh;
       };
       serviceConfig = {
@@ -178,12 +181,15 @@ in
         StateDirectory = "forgejo-runner-host";
         RuntimeDirectory = "forgejo-runner-host";
         RuntimeDirectoryMode = "0700";
-        WorkingDirectory = "/var/lib/forgejo-runner-host";
+        WorkingDirectory = "/var/lib/private/forgejo-runner-host";
         LoadCredential = [
           "runner-config:${config.sops.secrets."host-runner.env".path}"
           "forgejo-key:${config.sops.secrets.gitops-ssh-key.path}"
           "forgejo-known-hosts:${config.sops.secrets.gitops-known-hosts.path}"
         ];
+        # Send SIGTERM only to the runner daemon so in-flight job subprocesses can finish.
+        KillMode = "mixed";
+        TimeoutStopSec = "3h 5m";
         Restart = "always";
         RestartSec = 2;
         ExecStart = pkgs.writeShellScript "forgejo-runner-host-start" ''
