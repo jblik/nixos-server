@@ -8,13 +8,13 @@
 buildHomeAssistantComponent (finalAttrs: {
   owner = "siku2";
   domain = "vzug";
-  version = "0.8.0";
+  version = "0.8.1";
 
   src = fetchFromGitHub {
     owner = "siku2";
     repo = "hass-vzug";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-BWywHghf4x6hYTO+45k7XIFZJ44fXLEti/zBCso/L6c=";
+    hash = "sha256-Y0ypdeyXDhQQRgguXZa8ShRYPWF6x5zHI0tqBB6O3Bw=";
   };
 
   dependencies = [ json-repair ];
