@@ -2,6 +2,7 @@ import configparser
 import json
 import os
 from pathlib import Path
+import time
 import xml.etree.ElementTree as ET
 
 from configobj import ConfigObj
@@ -9,9 +10,16 @@ import requests
 
 
 def request(session, method, url, **kwargs):
-    response = session.request(method, url, timeout=30, **kwargs)
-    response.raise_for_status()
-    return response
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            response = session.request(method, url, timeout=30, **kwargs)
+            response.raise_for_status()
+            return response
+        except requests.ConnectionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(2)
 
 
 def session(headers):

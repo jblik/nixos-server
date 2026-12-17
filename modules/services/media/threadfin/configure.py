@@ -8,9 +8,20 @@ from websockets.sync.client import connect
 
 
 def request(payload):
-    with connect(os.environ["THREADFIN_URL"], open_timeout=10,
-                 close_timeout=1, ping_interval=None,
-                 max_size=32 * 1024 * 1024) as socket:
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            socket = connect(
+                os.environ["THREADFIN_URL"], open_timeout=10,
+                close_timeout=1, ping_interval=None,
+                max_size=32 * 1024 * 1024,
+            )
+            break
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(2)
+    with socket:
         socket.send(json.dumps(payload))
         response = json.loads(socket.recv(timeout=600))
     if not response.get("status"):
