@@ -153,7 +153,7 @@ in
           {
             action = "notify.mobile_app_dumbo";
             data = {
-              title = "{{ 'Resolved' if trigger.json.status == 'resolved' else 'Alert' }}: {{ trigger.json.groupLabels.alertname | default('Server') }}";
+              title = "{{ '🟢 Resolved' if trigger.json.status == 'resolved' else '🔴 Alert' }}: {{ trigger.json.groupLabels.alertname | default('Server') }}";
               message = "{{ trigger.json.alerts | map(attribute='annotations.summary') | select | join('\\n') or trigger.json.commonAnnotations.summary | default('Alert triggered') }}";
               data = {
                 tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
