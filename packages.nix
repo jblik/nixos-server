@@ -170,7 +170,7 @@ final: prev: {
   paperless-ngx = prev.paperless-ngx.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./modules/services/paperless/workflow_ai.patch ];
     # Upstream tests run on Hydra; local rebuilds only apply custom patches and take ~6m with flaky inotify tests.
-    doCheck = false;
+    doInstallCheck = false;
     postPatch = (old.postPatch or "") + ''
       cp ${./modules/services/paperless/custom_fields.py} src/documents/workflows/custom_fields.py
       substituteInPlace src/documents/tasks.py \
