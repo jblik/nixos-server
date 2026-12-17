@@ -45,10 +45,18 @@ jobs:
           if ! git rev-parse --verify "origin/$PR_BASE_REF" >/dev/null 2>&1; then
             git fetch origin "$PR_BASE_REF"
           fi
-          base_dir=$(mktemp -d)
-          trap 'git worktree remove --force "$base_dir" >/dev/null 2>&1 || true; rm -rf "$base_dir"' EXIT
-          git worktree add --detach "$base_dir" "origin/$PR_BASE_REF"
-          if nix build "$base_dir#nixosConfigurations.nixos-server.config.system.build.toplevel" -o result-base; then
+          base_rev=$(git rev-parse "origin/$PR_BASE_REF")
+          current_rev=$(/run/current-system/sw/bin/nixos-version --configuration-revision 2>/dev/null || true)
+          if [ -n "$current_rev" ] && [ "$current_rev" = "$base_rev" ] && [ -e /run/current-system ]; then
+            echo "Reusing /run/current-system (matches $base_rev)"
+            ln -s /run/current-system result-base
+          else
+            base_dir=$(mktemp -d)
+            trap 'git worktree remove --force "$base_dir" >/dev/null 2>&1 || true; rm -rf "$base_dir"' EXIT
+            git worktree add --detach "$base_dir" "origin/$PR_BASE_REF"
+            nix build "$base_dir#nixosConfigurations.nixos-server.config.system.build.toplevel" -o result-base || true
+          fi
+          if [ -e result-base ]; then
             nix store diff-closures ./result-base ./result-head > closure-diff.txt || true
           fi
 
