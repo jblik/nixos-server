@@ -2,7 +2,7 @@
   description = "NixOS home server (storage array, media stack, local AI)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/ff8c1669a92f2e940794464130164ea73ed8c9a6"; # renovate-ref=nixos-26.11
+    nixpkgs.url = "github:NixOS/nixpkgs/1a164748c5d5451df848db85587cb879247d700a"; # renovate-ref=nixos-26.11
 
     # BEGIN PINNED INPUTS
     nixpkgs-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixos-26.11
