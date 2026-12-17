@@ -151,16 +151,35 @@ in
         ];
         actions = [
           {
-            action = "notify.mobile_app_dumbo";
-            data = {
-              title = "{{ '🟢 Resolved' if trigger.json.status == 'resolved' else '🔴 Alert' }}: {{ trigger.json.groupLabels.alertname | default('Server') }}";
-              message = "{{ trigger.json.alerts | map(attribute='annotations.summary') | select | join('\\n') or trigger.json.commonAnnotations.summary | default('Alert triggered') }}";
-              data = {
-                tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
-                group = "alertmanager";
-                push.interruption-level = "{{ 'time-sensitive' if trigger.json.status == 'firing' else 'active' }}";
-              };
-            };
+            "if" = [
+              {
+                condition = "template";
+                value_template = "{{ trigger.json.status == 'resolved' }}";
+              }
+            ];
+            "then" = [
+              {
+                action = "notify.mobile_app_dumbo";
+                data = {
+                  message = "clear_notification";
+                  data.tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
+                };
+              }
+            ];
+            "else" = [
+              {
+                action = "notify.mobile_app_dumbo";
+                data = {
+                  title = "🔴 Alert: {{ trigger.json.groupLabels.alertname | default('Server') }}";
+                  message = "{{ trigger.json.alerts | map(attribute='annotations.summary') | select | join('\\n') or trigger.json.commonAnnotations.summary | default('Alert triggered') }}";
+                  data = {
+                    tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
+                    live_update = true;
+                    notification_icon = "mdi:alert";
+                  };
+                };
+              }
+            ];
           }
         ];
       }
