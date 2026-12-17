@@ -1,10 +1,11 @@
 { config, lib, ... }:
-# Alerts on the metrics Prometheus collects (modules/services/dashboard.nix), mailed to me
-# by Alertmanager. Grafana (./grafana.nix) shows them next to the dashboards.
+# Alerts on the metrics Prometheus collects (modules/services/dashboard.nix), sent to
+# Home Assistant by Alertmanager. Grafana (./grafana.nix) shows them next to the dashboards.
 let
   host = config.host;
   storage = host.storage;
   alertmanager = config.services.prometheus.alertmanager;
+  webhookIdHass = config.sops.templates."ha-alertmanager-webhook-id-hass".path;
 
   rule = alert: severity: for: expr: summary: {
     inherit alert expr for;
@@ -96,29 +97,37 @@ in
       ];
     };
 
-    sops.secrets."paperless.env" = { };
+    sops.secrets.ha-alertmanager-webhook-id = { };
+
+    sops.templates."ha-alertmanager-webhook-id-hass" = {
+      owner = "hass";
+      mode = "0400";
+      restartUnits = [ "home-assistant.service" ];
+      content = config.sops.placeholder.ha-alertmanager-webhook-id;
+    };
+
+    sops.templates."alertmanager-webhook.env" = {
+      mode = "0400";
+      restartUnits = [ "alertmanager.service" ];
+      content = "ALERTMANAGER_HA_WEBHOOK_ID=${config.sops.placeholder.ha-alertmanager-webhook-id}";
+    };
 
     services.prometheus.alertmanager = {
       enable = true;
       listenAddress = "127.0.0.1";
-      # todo consolidate and make it a better file so Idon't reuse specific things
-      environmentFile = config.sops.secrets."paperless.env".path;
+      environmentFile = config.sops.templates."alertmanager-webhook.env".path;
       configuration = {
         route = {
-          receiver = "email";
+          receiver = "home-assistant";
           group_by = [ "alertname" ];
           repeat_interval = "12h";
         };
         receivers = [
           {
-            name = "email";
-            email_configs = [
+            name = "home-assistant";
+            webhook_configs = [
               {
-                to = "jacob@steenblik.ch";
-                from = "noreply@steenblik.ch";
-                smarthost = "smtp.mail.me.com:${toString host.networking.smtpPort}";
-                auth_username = "$PAPERLESS_EMAIL_HOST_USER";
-                auth_password = "$PAPERLESS_EMAIL_HOST_PASSWORD";
+                url = "http://127.0.0.1:${toString host.home-assistant.port}/api/webhook/$ALERTMANAGER_HA_WEBHOOK_ID";
                 send_resolved = true;
               }
             ];
@@ -126,5 +135,35 @@ in
         ];
       };
     };
+
+    services.home-assistant.config."automation alertmanager" = [
+      {
+        id = "alertmanager_notify_dumbo";
+        alias = "Alertmanager: notify Dumbo";
+        mode = "queued";
+        triggers = [
+          {
+            trigger = "webhook";
+            webhook_id = "!include ${webhookIdHass}";
+            allowed_methods = [ "POST" ];
+            local_only = true;
+          }
+        ];
+        actions = [
+          {
+            action = "notify.mobile_app_dumbo";
+            data = {
+              title = "{{ 'Resolved' if trigger.json.status == 'resolved' else 'Alert' }}: {{ trigger.json.groupLabels.alertname | default('Server') }}";
+              message = "{{ trigger.json.alerts | map(attribute='annotations.summary') | select | join('\\n') or trigger.json.commonAnnotations.summary | default('Alert triggered') }}";
+              data = {
+                tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
+                group = "alertmanager";
+                push.interruption-level = "{{ 'time-sensitive' if trigger.json.status == 'firing' else 'passive' }}";
+              };
+            };
+          }
+        ];
+      }
+    ];
   };
 }
