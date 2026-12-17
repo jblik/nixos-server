@@ -54,7 +54,7 @@ jobs:
           else
             git config user.name "renovate-bot"
             git config user.email "renovate@steenblik.ch"
-            git add flake.nix packages.nix flake.lock
+            git add flake.nix pins.nix flake.lock
             git commit -m "$commit_msg"
             git push "ssh://forgejo@git.steenblik.ch:2222/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$head_ref"
             msg="Applied \`/$action $attr\` and pushed to \`$head_ref\`. CI will re-run automatically."

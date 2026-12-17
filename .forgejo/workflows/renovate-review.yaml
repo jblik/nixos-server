@@ -24,6 +24,7 @@ jobs:
           REVIEWER_TOKEN: ${{ secrets.REVIEWER_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
           set -o pipefail
           log_file=$(mktemp)

@@ -1422,6 +1422,71 @@ def format_unchanged_approval_body(changed_inputs: list[str], unchanged_packages
     return "\n".join(["**Risk:** `low` | **Mergeable:** `true`", "", summary])
 
 
+FAILING_DRV_RES = (
+    re.compile(r"nix log /nix/store/[a-z0-9]{32}-([^\s'\"]+)\.drv"),
+    re.compile(r"builder for '/nix/store/[a-z0-9]{32}-([^\s'\"]+)\.drv' failed"),
+)
+NON_PINNABLE_PREFIXES = (
+    "unit-",
+    "nixos-",
+    "system-",
+    "X-Restart-Triggers-",
+    "python3.",
+    "perl5.",
+    "check-",
+)
+
+
+def extract_failing_derivations(log_text: str) -> list[tuple[str, str]]:
+    seen: set[str] = set()
+    results: list[tuple[str, str]] = []
+    for pattern in FAILING_DRV_RES:
+        for match in pattern.finditer(log_text):
+            drv_name = match.group(1)
+            if drv_name in seen:
+                continue
+            seen.add(drv_name)
+            pname = re.sub(r"-(?:unstable-)?\d.*$", "", drv_name)
+            results.append((drv_name, pname))
+    return results
+
+
+def format_build_failure_body(log_text: str, head_ref: str = "") -> str:
+    tail = "\n".join(log_text.splitlines()[-100:])[-8000:]
+    lines = [
+        "NixOS system build failed (`nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link`).",
+    ]
+    failing = extract_failing_derivations(log_text)
+    if failing:
+        drvs_str = ", ".join(f"`{drv}`" for drv, _ in failing[:5])
+        lines.extend(["", f"**Failing derivation(s):** {drvs_str}"])
+        if head_ref == "renovate/nixpkgs":
+            pinnable = [
+                pname
+                for _, pname in failing
+                if pname
+                and re.fullmatch(r"[A-Za-z0-9_-]+", pname)
+                and not pname.startswith(NON_PINNABLE_PREFIXES)
+                and pname not in ("etc", "activate", "init")
+            ]
+            if pinnable:
+                cmds = ", ".join(f"`/pin {p}`" for p in dict.fromkeys(pinnable[:3]))
+                lines.append(
+                    f"To unblock the rest of this `nixpkgs` update, you can comment {cmds} on this PR."
+                )
+    lines.extend(
+        [
+            "",
+            "<details><summary>Build log</summary>",
+            "",
+            f"```\n{tail}\n```",
+            "",
+            "</details>",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-failed", metavar="LOG_FILE")
@@ -1450,13 +1515,8 @@ def main() -> None:
 
     if args.build_failed:
         log_text = Path(args.build_failed).read_text(errors="replace")
-        tail = "\n".join(log_text.splitlines()[-100:])[-8000:]
-        body = (
-            "NixOS system build failed (`nix build .#nixosConfigurations.nixos-server.config.system.build.toplevel --no-link`).\n\n"
-            "<details><summary>Build log</summary>\n\n"
-            f"```\n{tail}\n```\n\n"
-            "</details>"
-        )
+        head_ref = os.environ.get("PR_HEAD_REF", "")
+        body = format_build_failure_body(log_text, head_ref=head_ref)
         submit_review(api_url, repo, pr_number, token, "REQUEST_CHANGES", body, head_sha)
         return
 

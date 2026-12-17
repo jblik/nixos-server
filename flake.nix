@@ -63,6 +63,7 @@
             ) inputs
           );
 
+      pinsOverlay = import ./pins.nix { inherit applicationPkgs; };
       overlay = import ./packages.nix { inherit applicationPkgs; };
 
       mkHost =
@@ -73,7 +74,10 @@
           modules = [
             {
               nixpkgs.hostPlatform = system;
-              nixpkgs.overlays = [ overlay ];
+              nixpkgs.overlays = [
+                pinsOverlay
+                overlay
+              ];
               system.configurationRevision = self.rev or self.dirtyRev or null;
             }
             inputs.home-manager.nixosModules.home-manager

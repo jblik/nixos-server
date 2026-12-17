@@ -9,7 +9,7 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FLAKE_NIX = REPO_ROOT / "flake.nix"
-PACKAGES_NIX = REPO_ROOT / "packages.nix"
+PINS_NIX = REPO_ROOT / "pins.nix"
 
 ATTR_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 NIXPKGS_LINE_RE = re.compile(
@@ -82,7 +82,7 @@ def pin_package(attr: str, rev: str | None, ref: str | None, base_ref: str | Non
         return _mutate
 
     changed_flake = update_block(FLAKE_NIX, INPUTS_BEGIN, INPUTS_END, add_line(input_prefix, input_line))
-    changed_pkgs = update_block(PACKAGES_NIX, PKGS_BEGIN, PKGS_END, add_line(pkg_prefix, pkg_line))
+    changed_pkgs = update_block(PINS_NIX, PKGS_BEGIN, PKGS_END, add_line(pkg_prefix, pkg_line))
 
     if lock and (changed_flake or changed_pkgs):
         subprocess.run(["nix", "flake", "lock"], cwd=REPO_ROOT, check=True)
@@ -101,7 +101,7 @@ def unpin_package(attr: str, lock: bool) -> None:
         return _mutate
 
     changed_flake = update_block(FLAKE_NIX, INPUTS_BEGIN, INPUTS_END, remove_line(input_prefix))
-    changed_pkgs = update_block(PACKAGES_NIX, PKGS_BEGIN, PKGS_END, remove_line(pkg_prefix))
+    changed_pkgs = update_block(PINS_NIX, PKGS_BEGIN, PKGS_END, remove_line(pkg_prefix))
 
     if not changed_flake and not changed_pkgs:
         print(f"{attr} is not currently pinned.")
