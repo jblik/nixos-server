@@ -120,7 +120,7 @@ in
         route = {
           receiver = "home-assistant";
           group_by = [ "alertname" ];
-          repeat_interval = "12h";
+          repeat_interval = "15m";
         };
         receivers = [
           {
