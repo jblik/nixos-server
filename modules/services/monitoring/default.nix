@@ -158,7 +158,7 @@ in
               data = {
                 tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
                 group = "alertmanager";
-                push.interruption-level = "{{ 'time-sensitive' if trigger.json.status == 'firing' else 'passive' }}";
+                push.interruption-level = "{{ 'time-sensitive' if trigger.json.status == 'firing' else 'active' }}";
               };
             };
           }
