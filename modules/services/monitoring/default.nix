@@ -6,6 +6,7 @@ let
   storage = host.storage;
   alertmanager = config.services.prometheus.alertmanager;
   webhookIdHass = config.sops.templates."ha-alertmanager-webhook-id-hass".path;
+  alertSummary = "{{ trigger.json.alerts | map(attribute='annotations.summary') | select | join('\\n') or trigger.json.commonAnnotations.summary | default('Alert triggered') }}";
 
   rule = alert: severity: for: expr: summary: {
     inherit alert expr for;
@@ -165,13 +166,25 @@ in
                   data.tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
                 };
               }
+              {
+                action = "notify.mobile_app_dumbo";
+                data = {
+                  title = "✅ Resolved: {{ trigger.json.groupLabels.alertname | default('Server') }}";
+                  message = alertSummary;
+                  data = {
+                    tag = "alertmanager-resolved-{{ trigger.json.groupLabels.alertname | default('server') }}";
+                    group = "alertmanager";
+                    push.interruption-level = "active";
+                  };
+                };
+              }
             ];
             "else" = [
               {
                 action = "notify.mobile_app_dumbo";
                 data = {
                   title = "Alert: {{ trigger.json.groupLabels.alertname | default('Server') }}";
-                  message = "{{ trigger.json.alerts | map(attribute='annotations.summary') | select | join('\\n') or trigger.json.commonAnnotations.summary | default('Alert triggered') }}";
+                  message = alertSummary;
                   data = {
                     tag = "alertmanager-{{ trigger.json.groupLabels.alertname | default('server') }}";
                     live_update = true;
