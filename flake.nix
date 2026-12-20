@@ -25,7 +25,7 @@
       flake = false;
     };
     sops-nix = {
-      url = "github:Mic92/sops-nix/c60841d57ffe90c58b845298e873b63cca15afdd"; # renovate-ref=master
+      url = "github:Mic92/sops-nix/031cadb3ecf121a36c6808fd920bc7475e4215e7"; # renovate-ref=master
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
