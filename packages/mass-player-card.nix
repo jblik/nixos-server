@@ -5,11 +5,11 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "mass-player-card";
-  version = "2.9.1";
+  version = "2.9.2";
 
   src = fetchurl {
     url = "https://github.com/droans/mass-player-card/releases/download/v${finalAttrs.version}/mass-player-card.js";
-    hash = "sha256-jvFLlJj06i3mDctJc1cvjRQ/jylqW62DtHL59+G76Sg=";
+    hash = "sha256-Fcj25yK1BFEQ7UmWomIiJZZ3jqc5ObpBQBrN3I4NnaU=";
   };
 
   dontUnpack = true;
