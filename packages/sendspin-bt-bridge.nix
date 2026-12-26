@@ -8,7 +8,7 @@
 }:
 python3Packages.buildPythonApplication rec {
   pname = "sendspin-bt-bridge";
-  version = "2.76.6";
+  version = "2.77.3";
   pyproject = true;
 
   src = fetchFromGitHub {
@@ -17,7 +17,7 @@ python3Packages.buildPythonApplication rec {
     tag = "v${version}";
     # GitHub's release archive excludes the upstream tests.
     forceFetchGit = true;
-    hash = "sha256-exQa8olPOJNVHMXIKEb0HL/qpQisrAAtwNXVoz1yYZg=";
+    hash = "sha256-nNIhsNYHCzaPAcSF8iJ2Vk2YlSW5HufsgxTr68Sru84=";
   };
 
   build-system = [ python3Packages.hatchling ];
