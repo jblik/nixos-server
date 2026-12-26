@@ -5,6 +5,9 @@
   networking = {
     hostName = config.host.hostname;
     networkmanager.enable = true;
+    # Rotating privacy addresses go stale in mDNS records cached at service startup (e.g. HomeKit).
+    tempAddresses = "disabled";
+    networkmanager.connectionConfig."ipv6.ip6-privacy" = 0;
     interfaces = {
       enp5s0 = {
         wakeOnLan.enable = true;
