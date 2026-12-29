@@ -17,7 +17,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/c122f642a321c80f75ddc9d0748c347c5c77b03c"; # renovate-ref=release-26.11
+      url = "github:nix-community/home-manager/aa0a6b14241f00d344e1a56a9992a61be71b335a"; # renovate-ref=release-26.11
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-darwin-config = {
