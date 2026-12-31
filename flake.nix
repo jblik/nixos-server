@@ -9,7 +9,7 @@
     # END PINNED INPUTS
 
     server-dashboard = {
-      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git?ref=master&rev=3e999d4a6e0c79129956f0c821b9c284c67ca220";
+      url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git?ref=master&rev=54d5ce7eff596de78d7a15fa485c906bb6974c6d";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     habit-tracker-api = {
