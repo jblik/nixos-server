@@ -1,12 +1,22 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
   inherit (config.services.paperless) mediaDir;
   domain = "documents.steenblik.ch";
   thumbnails = "${mediaDir}/documents/thumbnails";
+  maintenance = import ../maintenance { inherit config lib pkgs; };
+  paperlessAiMaintenance = pkgs.writeShellScript "paperless-ai-maintenance-apply" ''
+    set -eu
+    if [ "$MAINTENANCE_ENABLED" != "true" ] || [ "$MAINTENANCE_ACTIVE" = "true" ]; then
+      exec ${pkgs.systemd}/bin/systemctl start --no-block paperless-ai-worker.service
+    else
+      exec ${pkgs.systemd}/bin/systemctl stop --no-block paperless-ai-worker.service
+    fi
+  '';
 in
 {
   config = lib.mkIf config.host.paperless.enable {
@@ -36,8 +46,12 @@ in
         PAPERLESS_AI_LLM_CONTEXT_SIZE = 196608;
         PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "ollama";
         PAPERLESS_AI_LLM_EMBEDDING_MODEL = config.host.ai.models.embedding;
+        PAPERLESS_AI_TASK_QUEUE = "ai";
       };
     };
+
+    # Persist queued AI tasks across reboots while the AI worker is paused outside maintenance.
+    services.redis.servers.paperless.appendOnly = lib.mkIf config.host.ai.enable true;
 
     # Run after the module's migrations, before consumers start accepting documents.
     systemd.services.paperless-scheduler.preStart = lib.mkIf config.host.ai.enable (
@@ -45,6 +59,48 @@ in
         ${lib.getExe config.services.paperless.package} shell < ${./ai_workflow.py}
       ''
     );
+
+    systemd.services.paperless-ai-worker = lib.mkIf config.host.ai.enable {
+      description = "Paperless AI Celery Worker";
+      wantedBy = lib.optionals (!config.host.maintenance.paperlessAi.enable) [ "multi-user.target" ];
+      requires = [
+        "paperless-secret-key.service"
+        "postgresql.target"
+        "redis-paperless.service"
+      ];
+      wants = [ "ollama.service" ];
+      after = [
+        "paperless-secret-key.service"
+        "paperless-scheduler.service"
+        "postgresql.target"
+        "redis-paperless.service"
+        "ollama.service"
+      ];
+      unitConfig.RequiresMountsFor = [ thumbnails ];
+      environment = builtins.removeAttrs config.systemd.services.paperless-task-queue.environment [
+        "PATH"
+      ];
+      serviceConfig = config.systemd.services.paperless-task-queue.serviceConfig // {
+        ExecStart = "${config.services.paperless.package}/bin/celery --app paperless worker --queues ai --concurrency 1 -O fair --hostname ai@%%h --loglevel INFO";
+        # Send SIGTERM only to the Celery main process so an in-flight AI task finishes cleanly.
+        KillMode = "mixed";
+        TimeoutStopSec = "25min";
+      };
+    };
+
+    systemd.services.paperless-ai-maintenance = lib.mkIf config.host.ai.enable {
+      description = "Apply the Paperless AI worker maintenance window";
+      wantedBy = [ "multi-user.target" ];
+      after = [
+        "paperless-scheduler.service"
+        "postgresql.target"
+        "redis-paperless.service"
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = maintenance.command "paperless-ai" paperlessAiMaintenance;
+      };
+    };
 
     # The media dir, originals included, stays on the fast tier: opening or editing a document
     # stats its original, so nothing of Paperless' may sit on the array or it wakes the disks.

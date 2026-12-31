@@ -20,6 +20,13 @@ let
       unit = "forgejo-runner-host-maintenance.service";
     }
   ]
+  ++ lib.optionals (host.paperless.enable && host.ai.enable) [
+    {
+      id = "paperless_ai";
+      state = "paperless-ai";
+      unit = "paperless-ai-maintenance.service";
+    }
+  ]
   ++ lib.optionals host.media.enable [
     {
       id = "seeding";

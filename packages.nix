@@ -185,6 +185,16 @@ final: prev: {
         --replace-fail '    if not apply_ai_suggestions_to_document(action, document):' '    updated_fields = apply_ai_suggestions_to_document(action, document)
           transaction.on_commit(lambda: populate_document_fields.delay(document_id))
           if not updated_fields:'
+      substituteInPlace src/paperless/settings/__init__.py \
+        --replace-fail 'CELERY_IMPORTS = ("documents.bulk_edit", "documents.bulk_operations")' 'CELERY_IMPORTS = ("documents.bulk_edit", "documents.bulk_operations")
+      _AI_TASK_QUEUE = os.getenv("PAPERLESS_AI_TASK_QUEUE")
+      if _AI_TASK_QUEUE:
+          CELERY_TASK_ROUTES = {
+              "documents.tasks.apply_ai_suggestions": {"queue": _AI_TASK_QUEUE},
+              "documents.workflows.custom_fields.populate_document_fields": {"queue": _AI_TASK_QUEUE},
+              "documents.tasks.update_document_in_llm_index": {"queue": _AI_TASK_QUEUE},
+              "documents.tasks.llmindex_index": {"queue": _AI_TASK_QUEUE},
+          }'
     '';
   });
 }

@@ -54,6 +54,7 @@ in
       enable = lib.mkEnableOption "maintenance tasks";
       keepCool = maintenanceTask { };
       forgejoRunner = maintenanceTask { };
+      paperlessAi = maintenanceTask { };
       qbittorrent = maintenanceTask { };
       tdarr = maintenanceTask { };
       mediaPreviewGenerator = maintenanceTask {
