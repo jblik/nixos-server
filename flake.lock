@@ -111,17 +111,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795983682,
-        "narHash": "sha256-5JQyZVlBppgStFPNpeMYOFYe0HOh7oYPlqEab/hQ3lc=",
-        "ref": "refs/heads/master",
-        "rev": "54d5ce7eff596de78d7a15fa485c906bb6974c6d",
-        "revCount": 37,
+        "lastModified": 1798715970,
+        "narHash": "sha256-kgam6CHd4cmMlbHs1+5r9ScmglBm61nohcnGcNT5gL8=",
+        "ref": "master",
+        "rev": "3e999d4a6e0c79129956f0c821b9c284c67ca220",
+        "revCount": 38,
         "type": "git",
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git"
       },
       "original": {
         "ref": "master",
-        "rev": "54d5ce7eff596de78d7a15fa485c906bb6974c6d",
+        "rev": "3e999d4a6e0c79129956f0c821b9c284c67ca220",
         "type": "git",
         "url": "ssh://forgejo@git.steenblik.ch:2222/jblik/server-dashboard.git"
       }
