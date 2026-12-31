@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/02a9f7a576edafdffba565cbfd9fabf5996e88f6"; # renovate-ref=nixos-26.11
 
     # BEGIN PINNED INPUTS
-    nixpkgs-sendspin.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4"; # renovate-ref=nixos-26.11
+    nixpkgs-sendspin.url = "github:NixOS/nixpkgs/0a961f2ba865a8881a7689536f72d7a37a9b0c9b"; # renovate-ref=nixos-unstable
     # END PINNED INPUTS
 
     server-dashboard = {

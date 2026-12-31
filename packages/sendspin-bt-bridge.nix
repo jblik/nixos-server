@@ -1,15 +1,16 @@
 {
   lib,
+  buildNpmPackage,
   fetchFromGitHub,
+  nodejs_22,
   python3Packages,
   gobject-introspection,
   gst_all_1,
   wrapGAppsNoGuiHook,
 }:
-python3Packages.buildPythonApplication rec {
+let
   pname = "sendspin-bt-bridge";
-  version = "2.76.6";
-  pyproject = true;
+  version = "3.5.1";
 
   src = fetchFromGitHub {
     owner = "trudenboy";
@@ -17,8 +18,26 @@ python3Packages.buildPythonApplication rec {
     tag = "v${version}";
     # GitHub's release archive excludes the upstream tests.
     forceFetchGit = true;
-    hash = "sha256-exQa8olPOJNVHMXIKEb0HL/qpQisrAAtwNXVoz1yYZg=";
+    hash = "sha256-LcZquHwS06JczFQdn5Epw9tCsORm7rV+Gm6+KFpaFwk=";
   };
+
+  ui = buildNpmPackage {
+    pname = "${pname}-ui";
+    inherit version src;
+    sourceRoot = "${src.name}/ui";
+    npmDepsHash = "sha256-F+2aSosFb0KfceGnlGArKwfGRfnVCmWdtdZAnDSSkm0=";
+    nodejs = nodejs_22;
+
+    installPhase = ''
+      runHook preInstall
+      cp -r dist $out
+      runHook postInstall
+    '';
+  };
+in
+python3Packages.buildPythonApplication rec {
+  inherit pname version src;
+  pyproject = true;
 
   build-system = [ python3Packages.hatchling ];
   nativeBuildInputs = [
@@ -39,15 +58,21 @@ python3Packages.buildPythonApplication rec {
     btsocket
     cryptography
     dbus-fast
-    flask
+    fastapi
+    itsdangerous
+    mcp
+    meteorjson
+    meteorjson-orjson
     music-assistant-client
+    numpy
     pillow
     pulsectl-asyncio
     pygments
     pygobject3
     pyjwt
+    python-multipart
     requests
-    waitress
+    uvicorn
     websockets
     zeroconf
   ];
@@ -55,16 +80,21 @@ python3Packages.buildPythonApplication rec {
     "aiohttp"
     "cryptography"
     "dbus-fast"
+    "fastapi"
+    "meteorjson-orjson"
     "music-assistant-client"
+    "numpy"
     "pillow"
     "pygments"
     "PyJWT"
+    "python-multipart"
     "requests"
     "websockets"
     "zeroconf"
   ];
 
   postPatch = ''
+    cp -r ${ui} src/sendspin_bridge/spa
     cat >> pyproject.toml <<'EOF'
     [project.scripts]
     sendspin-bt-bridge = "sendspin_bridge.__main__:main"
@@ -93,12 +123,12 @@ python3Packages.buildPythonApplication rec {
     export CONFIG_DIR="$TMPDIR/sendspin-config"
   '';
   postCheck = ''
-    python scripts/check_sendspin_compat.py --expect-aiosendspin 9.1.1
+    python scripts/check_sendspin_compat.py --expect-aiosendspin 14.0.0
   '';
 
   pythonImportsCheck = [
     "sendspin_bridge.bridge.client"
-    "sendspin_bridge.web"
+    "sendspin_bridge.api.app"
   ];
 
   meta = {

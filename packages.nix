@@ -164,6 +164,12 @@ final: prev: {
                   return False'
     '';
   });
+  music-assistant = applicationPkgs.sendspin.music-assistant.overrideAttrs (old: {
+    # nixos-26.11's music-assistant module reads passthru.providersBuiltins, renamed to builtinProviders in nixos-unstable.
+    passthru = (old.passthru or { }) // {
+      providersBuiltins = old.passthru.builtinProviders;
+    };
+  });
   sendspin-bt-bridge = applicationPkgs.sendspin.callPackage ./packages/sendspin-bt-bridge.nix { };
 
   # Until https://github.com/run-llama/llama_index/pull/22468 lands, per-call think is dropped.
