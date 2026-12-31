@@ -1,0 +1,278 @@
+title: Server Power
+views:
+- title: Overview
+  path: overview
+  icon: mdi:lightning-bolt
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Live power & tariff
+      heading_style: title
+      icon: mdi:flash
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_power
+      primary: |-
+        {% if has_value(entity) %}
+          {{ states(entity) | float | round(1) }} W
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: Current server draw
+      icon: mdi:flash
+      color: amber
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: sensor.ewz_econatur_tariff
+      primary: |-
+        {% if states(entity) == 'peak' %}
+          Hochtarif (Peak)
+        {% elif states(entity) == 'offpeak' %}
+          Niedertarif (Off-Peak)
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: |-
+        {% set p = states('sensor.ewz_econatur_price') %}
+        {% if is_number(p) %}
+          {{ (p | float * 100) | round(2) }} Rp./kWh (incl. MwSt)
+        {% else %}
+          ewz.econatur 2027
+        {% endif %}
+      icon: "{{ 'mdi:weather-sunny' if states(entity) == 'peak' else 'mdi:weather-night' }}"
+      color: "{{ 'deep-orange' if states(entity) == 'peak' else 'green' }}"
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_cost_rate
+      primary: |-
+        {% if has_value(entity) %}
+          CHF {{ '%.4f' | format(states(entity) | float) }}/h
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: |-
+        {% if has_value(entity) %}
+          ~CHF {{ (states(entity) | float * 24) | round(2) }}/day at current draw
+        {% else %}
+          Current cost rate
+        {% endif %}
+      icon: mdi:cash-clock
+      color: teal
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_offpeak_share_monthly
+      primary: |-
+        {% if has_value(entity) %}
+          {{ states(entity) | float | round(1) }} %
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: Monthly off-peak share
+      icon: mdi:weather-night
+      color: green
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: input_boolean.server_maintenance
+      primary: "{{ 'Active' if is_state(entity, 'on') else 'Inactive' }}"
+      secondary: Server maintenance mode
+      icon: mdi:tools
+      color: "{{ 'blue' if is_state(entity, 'on') else 'grey' }}"
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Usage & cost (ewz.econatur)
+      heading_style: title
+      icon: mdi:currency-usd
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_cost_daily
+      primary: |-
+        {% if has_value(entity) %}
+          CHF {{ '%.2f' | format(states(entity) | float) }}
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: |-
+        {% set kwh = states('sensor.server_power_energy_daily') %}
+        Today · {{ (kwh | float | round(2)) ~ ' kWh' if is_number(kwh) else '—' }}
+      icon: mdi:calendar-today
+      color: cyan
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_cost_monthly
+      primary: |-
+        {% if has_value(entity) %}
+          CHF {{ '%.2f' | format(states(entity) | float) }}
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: |-
+        {% set kwh = states('sensor.server_power_energy_monthly') %}
+        This month · {{ (kwh | float | round(2)) ~ ' kWh' if is_number(kwh) else '—' }}
+      icon: mdi:calendar-month
+      color: blue
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_cost_yearly
+      primary: |-
+        {% if has_value(entity) %}
+          CHF {{ '%.2f' | format(states(entity) | float) }}
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: |-
+        {% set kwh = states('sensor.server_power_energy_yearly') %}
+        This year · {{ (kwh | float | round(2)) ~ ' kWh' if is_number(kwh) else '—' }}
+      icon: mdi:calendar
+      color: indigo
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:mushroom-template-card
+      entity: sensor.server_power_cost_total
+      primary: |-
+        {% if has_value(entity) %}
+          CHF {{ '%.2f' | format(states(entity) | float) }}
+        {% else %}
+          Unavailable
+        {% endif %}
+      secondary: All-time tracked cost
+      icon: mdi:sigma
+      color: purple
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: entities
+      title: Peak vs Off-Peak breakdown
+      show_header_toggle: false
+      entities:
+      - entity: sensor.server_power_energy_daily_peak
+        name: Today · Peak (HT)
+      - entity: sensor.server_power_energy_daily_offpeak
+        name: Today · Off-Peak (NT)
+      - entity: sensor.server_power_energy_monthly_peak
+        name: Month · Peak (HT)
+      - entity: sensor.server_power_energy_monthly_offpeak
+        name: Month · Off-Peak (NT)
+      - entity: sensor.server_power_energy_yearly_peak
+        name: Year · Peak (HT)
+      - entity: sensor.server_power_energy_yearly_offpeak
+        name: Year · Off-Peak (NT)
+  - type: grid
+    cards:
+    - type: heading
+      heading: Electrical readings
+      heading_style: title
+      icon: mdi:sine-wave
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.server_power_power
+        name: Active power
+      - entity: sensor.server_power_apparent_power
+        name: Apparent power
+      - entity: sensor.server_power_voltage
+        name: Voltage
+      - entity: sensor.server_power_active_current
+        name: Active current
+      - entity: sensor.server_power_power_factor
+        name: Power factor
+      - entity: sensor.server_power_energy
+        name: Plug cumulative energy
+- title: History
+  path: history
+  icon: mdi:chart-bar
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Power draw (7 days)
+      heading_style: title
+      icon: mdi:chart-line
+    - type: statistics-graph
+      entities:
+      - entity: sensor.server_power_power
+        name: Server Power
+      days_to_show: 7
+      period: hour
+      chart_type: line
+      stat_types:
+      - mean
+      - min
+      - max
+  - type: grid
+    cards:
+    - type: heading
+      heading: Daily energy · Peak vs Off-Peak (30 days)
+      heading_style: title
+      icon: mdi:chart-bar
+    - type: statistics-graph
+      entities:
+      - entity: sensor.server_power_energy_total_peak
+        name: Peak (HT)
+      - entity: sensor.server_power_energy_total_offpeak
+        name: Off-Peak (NT)
+      days_to_show: 30
+      period: day
+      chart_type: bar
+      stat_types:
+      - change
+  - type: grid
+    cards:
+    - type: heading
+      heading: Monthly energy · 3-year overview
+      heading_style: title
+      icon: mdi:calendar-range
+    - type: statistics-graph
+      entities:
+      - entity: sensor.server_power_energy_total_peak
+        name: Peak (HT)
+      - entity: sensor.server_power_energy_total_offpeak
+        name: Off-Peak (NT)
+      days_to_show: 1095
+      period: month
+      chart_type: bar
+      stat_types:
+      - change
+  - type: grid
+    cards:
+    - type: heading
+      heading: Monthly cost in CHF · 3-year overview
+      heading_style: title
+      icon: mdi:currency-usd
+    - type: statistics-graph
+      entities:
+      - entity: sensor.server_power_cost_total
+        name: Cost (CHF)
+      days_to_show: 1095
+      period: month
+      chart_type: bar
+      stat_types:
+      - change

@@ -30,7 +30,10 @@ let
   ];
 in
 {
-  imports = [ ./maintenance/home-assistant.nix ];
+  imports = [
+    ./home-assistant/server-power.nix
+    ./maintenance/home-assistant.nix
+  ];
 
   config = lib.mkIf config.host.home-assistant.enable {
     sops.secrets.apple-username = {
