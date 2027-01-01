@@ -25,11 +25,16 @@ def main():
         return
 
     attributes = {
+        "floodgate": "floodgate",
+        "geyser": "geyser",
+        "geyser-extras": "geyser-extras",
         "ha-zyxel": "home-assistant-custom-components.ha-zyxel",
         "mass-player-card": "home-assistant-custom-lovelace-modules.mass-player-card",
         "meteoswiss-card": "home-assistant-custom-lovelace-modules.meteoswiss-card",
         "meteoswiss": "home-assistant-custom-components.meteoswiss",
         "sendspin-bt-bridge": "sendspin-bt-bridge",
+        "viabackwards": "viabackwards",
+        "viaversion": "viaversion",
         "vzug": "home-assistant-custom-components.vzug",
     }
     filename = f"packages/{name}.nix"

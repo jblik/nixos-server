@@ -230,6 +230,74 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/^packages/viaversion\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "viaversion",
+      "packageNameTemplate": "ViaVersion/ViaVersion",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/viabackwards\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "viabackwards",
+      "packageNameTemplate": "ViaVersion/ViaBackwards",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/geyser-extras\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "geyser-extras",
+      "packageNameTemplate": "GeyserExtras/GeyserExtras",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/geyser\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "geyser",
+      "packageNameTemplate": "geyser",
+      "datasourceTemplate": "custom.modrinth-paper",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-b(?<build>\\d+)\\+[A-Za-z0-9]+$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^packages/floodgate\\.nix$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>[^\"\\n]+)\";"
+      ],
+      "depNameTemplate": "floodgate",
+      "packageNameTemplate": "floodgate",
+      "datasourceTemplate": "custom.geysermc-downloads",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/^packages/ha-zyxel\\.nix$/"
       ],
       "matchStrings": [
@@ -271,6 +339,18 @@
       "defaultRegistryUrlTemplate": "https://grafana.com/api/dashboards/{{packageName}}",
       "transformTemplates": [
         "{\"releases\": [{\"version\": $string(revision)}]}"
+      ]
+    },
+    "modrinth-paper": {
+      "defaultRegistryUrlTemplate": "https://api.modrinth.com/v2/project/{{packageName}}/version?loaders=%5B%22paper%22%5D",
+      "transformTemplates": [
+        "{\"releases\": [$.{\"version\": version_number & \"+\" & id}]}"
+      ]
+    },
+    "geysermc-downloads": {
+      "defaultRegistryUrlTemplate": "https://download.geysermc.org/v2/projects/{{packageName}}/versions/latest/builds/latest",
+      "transformTemplates": [
+        "{\"releases\": [{\"version\": version & \"-\" & $string(build)}]}"
       ]
     }
   }
