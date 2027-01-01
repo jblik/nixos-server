@@ -10,6 +10,7 @@
     ./immich.nix
     ./media
     ./microbin.nix
+    ./minecraft.nix
     ./monitoring
     ./music-assistant.nix
     ./paperless

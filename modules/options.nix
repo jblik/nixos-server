@@ -301,6 +301,20 @@ in
       };
     };
 
+    minecraft = {
+      enable = lib.mkEnableOption "the Paper Minecraft server (modules/services/minecraft.nix)";
+      javaPort = lib.mkOption {
+        type = lib.types.port;
+        default = 25565;
+        description = "Minecraft Java Edition TCP port.";
+      };
+      bedrockPort = lib.mkOption {
+        type = lib.types.port;
+        default = 19132;
+        description = "Geyser Bedrock Edition TCP/UDP port.";
+      };
+    };
+
     dashboard.enable = lib.mkEnableOption "the dashboard on server.steenblik.ch (modules/services/dashboard.nix)";
     dashboard.grafanaPort = lib.mkOption {
       type = lib.types.port;

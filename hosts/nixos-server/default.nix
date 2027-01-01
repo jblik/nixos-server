@@ -21,6 +21,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ./minecraft.nix
   ];
 
   host = {
@@ -39,6 +40,7 @@ in
     music-assistant.enable = true;
     paperless.enable = true;
     microbin.enable = true;
+    minecraft.enable = true;
     dashboard.enable = true;
 
     ai = {
@@ -67,6 +69,7 @@ in
           maintainerr = "/var/lib/maintainerr";
           media-preview-generator = "/var/lib/media-preview-generator";
           microbin = "/var/lib/private/microbin"; # DynamicUser: /var/lib/microbin is a symlink
+          minecraft = "/var/lib/minecraft";
           open-webui = "/var/lib/private/open-webui"; # DynamicUser
           paperless = "/var/lib/paperless";
           postgresql = "/var/lib/postgresql";
@@ -181,6 +184,8 @@ in
         options = [ "noatime" ];
       };
     };
+
+  services.minecraft-server.eula = true;
 
   # Do not change after install unless you know what you're doing.
   system.stateVersion = "26.05";
