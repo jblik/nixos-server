@@ -195,6 +195,7 @@
             "nginxStable"
             "ollama-cuda"
             "open-webui"
+            "papermc"
             "paperless-ngx"
             "plex"
             "postgresql_17"
