@@ -6,7 +6,7 @@
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "geyser";
   # Modrinth version ID is encoded after '+' so Renovate updates both version and CDN URL atomically.
-  version = "2.13.0-b1360+fvHzC97W";
+  version = "2.13.0-b1361+JikvhG2S";
 
   src =
     let
@@ -14,7 +14,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     in
     fetchurl {
       url = "https://cdn.modrinth.com/data/wKkoqHrH/versions/${versionId}/Geyser-Spigot.jar";
-      hash = "sha256-pIDpemxVYR3NOf+DJbm1ifA7ZM08C+ZOtVbaKMCNv5o=";
+      hash = "sha256-o7LVe6maaxo0gk3gu2eL2v4c1+pUvkwqka818XLMZpU=";
     };
 
   dontUnpack = true;
