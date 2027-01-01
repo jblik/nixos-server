@@ -176,7 +176,6 @@ final: prev: {
   viabackwards = final.callPackage ./packages/viabackwards.nix { };
   geyser = final.callPackage ./packages/geyser.nix { };
   floodgate = final.callPackage ./packages/floodgate.nix { };
-  geyser-extras = final.callPackage ./packages/geyser-extras.nix { };
 
   # Until https://github.com/run-llama/llama_index/pull/22468 lands, per-call think is dropped.
   paperless-ngx = prev.paperless-ngx.overrideAttrs (old: {

@@ -258,20 +258,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^packages/geyser-extras\\.nix$/"
-      ],
-      "matchStrings": [
-        "version = \"(?<currentValue>[^\"\\n]+)\";"
-      ],
-      "depNameTemplate": "geyser-extras",
-      "packageNameTemplate": "GeyserExtras/GeyserExtras",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v?(?<version>.*)$",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
         "/^packages/geyser\\.nix$/"
       ],
       "matchStrings": [

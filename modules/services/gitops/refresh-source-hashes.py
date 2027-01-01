@@ -27,7 +27,6 @@ def main():
     attributes = {
         "floodgate": "floodgate",
         "geyser": "geyser",
-        "geyser-extras": "geyser-extras",
         "ha-zyxel": "home-assistant-custom-components.ha-zyxel",
         "mass-player-card": "home-assistant-custom-lovelace-modules.mass-player-card",
         "meteoswiss-card": "home-assistant-custom-lovelace-modules.meteoswiss-card",

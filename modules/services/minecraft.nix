@@ -72,12 +72,11 @@ in
             rconPasswordProperty="$(${pkgs.gnused}/bin/sed -n '/^rcon\.password=/p' server.properties)"
             managementSecretProperty="$(${pkgs.gnused}/bin/sed -n '/^management-server-secret=/p' server.properties)"
           fi
-          mkdir -p plugins/Geyser-Spigot/extensions
+          mkdir -p plugins/Geyser-Spigot
           ln -sfn ${pkgs.viaversion}/share/java/viaversion.jar plugins/ViaVersion.jar
           ln -sfn ${pkgs.viabackwards}/share/java/viabackwards.jar plugins/ViaBackwards.jar
           ln -sfn ${pkgs.geyser}/share/java/geyser.jar plugins/Geyser-Spigot.jar
           ln -sfn ${pkgs.floodgate}/share/java/floodgate.jar plugins/floodgate.jar
-          ln -sfn ${pkgs.geyser-extras}/share/java/geyser-extras.jar plugins/Geyser-Spigot/extensions/GeyserExtras-Extension.jar
           if [ ! -f plugins/Geyser-Spigot/config.yml ]; then
             cp ${geyserConfig} plugins/Geyser-Spigot/config.yml
             chmod u+w plugins/Geyser-Spigot/config.yml
